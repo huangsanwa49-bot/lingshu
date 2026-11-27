@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outcome, who, event_name, risk %}
+{% block title %}请求 {{ request_id[:8] }}{% endblock %}
+{% block crumb %}<a href="/audit">审计</a> / 请求详情{% endblock %}
+{% block page_title %}请求详情{% endblock %}
+{% block page_sub %}<span class="mono">{{ request_id }}</span>{% endblock %}
+{% block content %}
+{% if not rows %}
+  <div class="card empty"><p>没有这次请求的记录。</p></div>
+{% endif %}
+<ol class="timeline">
+{% for r in rows %}
+<li class="card record status-{{ r.status or 'none' }}">
+  <div class="record-head">
+    <h2>{{ event_name(r.event) }}</h2>{{ outcome(r) }}
+    <span class="muted small">#{{ r.id }} · {{ r.ts | localtime }}</span>
+  </div>
+  <dl class="kv">
+    <dt>谁</dt><dd>{{ who(r) }}</dd>
+    {% if r.body %}<dt>身体</dt><dd>{{ r.body }}</dd>{% endif %}
+    {% if r.tool %}<dt>工具</dt><dd><span class="mono">{{ r.tool }}</span> {{ risk(r.risk) }}</dd>{% endif %}
+    {% if r.decision %}<dt>判定</dt><dd>{{ r.decision }}</dd>{% endif %}
+    {% if r.reason %}<dt>原因</dt><dd>{{ r.reason }}</dd>{% endif %}
+    {% if r.error %}<dt>错误</dt><dd>{{ r.error }}</dd>{% endif %}
+    {% if r.duration_ms is not none %}<dt>耗时</dt><dd>{{ '%.2f' % r.duration_ms }} ms</dd>{% endif %}
+    {% if r.client_ip %}<dt>来源</dt><dd class="mono">{{ r.client_ip }}</dd>{% endif %}
+    {% if r.args_digest %}<dt>参数</dt>
+      <dd>{% if r.args is not none %}<pre>{{ r.args | tojson(indent=2) }}</pre>{% else %}<span class="muted">按规则只记哈希（R2 或未登记工具）</span>{% endif %}
+        <div class="mono small muted">{{ r.args_digest }}</div></dd>{% endif %}
+    {% if r.detail %}<dt>附加</dt><dd><pre>{{ r.detail | tojson(indent=2) }}</pre></dd>{% endif %}
+  </dl>
+</li>
+{% endfor %}
+</ol>
+{% endblock %}

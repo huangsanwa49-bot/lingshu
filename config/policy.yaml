@@ -1,0 +1,53 @@
+# 灵枢系统 Hub 权限配置（方案附录 B）。Hub 与 xiaojia-guard 读同一份。
+# token 本身不写在这里：token 只以哈希存于 Hub 数据库，映射到下面 profiles 中的某个 profile。
+
+members:
+  admin:
+    name: 你的名字
+    role: admin
+    im: { feishu: "ou_xxx" }
+  spouse:
+    name: 配偶名字
+    role: member
+    im: { feishu: "ou_yyy" }
+  baby:
+    name: 宝宝名字
+    role: ward
+    guardians: [admin, spouse]
+
+system_roles:
+  steward:                  # “管家”（事件循环，方案 3.5）
+    can_read: [child]       # 可调用 child.* 中的读类工具（read / recall）
+    can_notify: true
+    # R3：不能执行高风险操作；memory.*：个人与定向共享记忆（方案中的 memory.personal）
+    deny: [R3, "memory.*"]
+
+tools:
+  demo.echo:         { risk: R0 }                           # 假工具，用于联调
+  ha.light.*:        { risk: R0 }
+  ha.sensor.*:       { risk: R0 }
+  child.read:        { risk: R1, guardians_only: true }     # 监护人可读
+  child.record:      { risk: R1, guardians_only: true }     # 育儿记录 → child/<id>
+  family.recall:     { risk: R1 }                           # 读 family（家庭成员）
+  family.share:      { risk: R2, owner_only: true }         # 本人确认后写入 family
+  memory.share:      { risk: R2, owner_only: true }         # 定向共享
+  notify:            { risk: R1 }                           # 推送通知（管家可用）
+  approval.confirm:  { risk: R3 }                           # 放行语音发起的 R3（须同一成员，L3）
+  ha.lock.*:         { risk: R3, confirm: true }
+  system.config.*:   { risk: R3, roles: [admin], confirm: true }
+
+trust_requirements:
+  R0: L0
+  R1: L1
+  R2: L2
+  R3: L3
+
+# Hermes profile → （成员，可信度）。family、guest 是非具体个人的占位成员。
+profiles:
+  admin:         { member: admin,  trust: L3 }   # 飞书
+  spouse:        { member: spouse, trust: L3 }   # 飞书（阶段 3）
+  admin-voice:   { member: admin,  trust: L2 }   # 语音（阶段 3 起）
+  spouse-voice:  { member: spouse, trust: L2 }
+  household:     { member: family, trust: L1 }   # 共享位置，不接个人记忆
+  guest:         { member: guest,  trust: L0 }
+  steward:       { system_role: steward }

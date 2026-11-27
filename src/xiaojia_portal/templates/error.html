@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card empty">{{ icon('alert') }}<p>{{ message }}</p><p><a class="btn" href="/">返回总览</a></p></div>
+{% endblock %}

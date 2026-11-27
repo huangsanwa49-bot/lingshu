@@ -1,0 +1,102 @@
+# 灵枢系统 Hub + PostgreSQL（阶段 2）。部署到迷你主机时并入 /opt/xiaojia/ 的 compose。
+# - PostgreSQL 只在内部网络 hub-db，不映射端口
+# - Hub 的 MCP 端口只在 hub 网络上，以后 Hermes 容器加入这个网络访问 http://hub:8080/mcp
+# - 属主账号只给一次性的 hub-migrate；Hub 服务只拿应用账号（审计表只能 INSERT/SELECT）
+name: xiaojia-hub
+
+networks:
+  hub-db:
+    internal: true
+  hub:
+    name: xiaojia-hub
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: xiaojia
+      POSTGRES_USER: xiaojia_owner
+      POSTGRES_PASSWORD: "${XIAOJIA_DB_OWNER_PASSWORD:?请在 .env 中设置}"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks: [hub-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xiaojia_owner -d xiaojia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  hub-migrate:
+    build: .
+    image: xiaojia-hub:0.1.0
+    command: ["xiaojia-hub", "migrate"]
+    environment:
+      XIAOJIA_DB_OWNER_URL: "postgresql://xiaojia_owner:${XIAOJIA_DB_OWNER_PASSWORD}@postgres:5432/xiaojia"
+      XIAOJIA_APP_DB_PASSWORD: "${XIAOJIA_APP_DB_PASSWORD:?请在 .env 中设置}"
+      XIAOJIA_PORTAL_DB_PASSWORD: "${XIAOJIA_PORTAL_DB_PASSWORD:?请在 .env 中设置}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [hub-db]
+    restart: "no"
+
+  hub:
+    image: xiaojia-hub:0.1.0
+    environment:
+      XIAOJIA_DATABASE_URL: "postgresql://xiaojia_app:${XIAOJIA_APP_DB_PASSWORD}@postgres:5432/xiaojia"
+      XIAOJIA_SECRET_KEY: "${XIAOJIA_SECRET_KEY:?请在 .env 中设置（xiaojia-hub gen-secret-key 生成）}"
+      XIAOJIA_HA_URL: "${XIAOJIA_HA_URL:-}"
+      XIAOJIA_HA_TOKEN: "${XIAOJIA_HA_TOKEN:-}"
+      XIAOJIA_HERMES_URL: "${XIAOJIA_HERMES_URL:-}"
+      XIAOJIA_HERMES_API_KEY: "${XIAOJIA_HERMES_API_KEY:-}"
+      XIAOJIA_CHAT_TIMEOUT_SECONDS: "${XIAOJIA_CHAT_TIMEOUT_SECONDS:-60}"
+      XIAOJIA_APP_SESSION_DAYS: "${XIAOJIA_APP_SESSION_DAYS:-30}"
+      XIAOJIA_LOG_LEVEL: "${XIAOJIA_LOG_LEVEL:-INFO}"
+      # 家庭 App 的局域网 HTTPS 入口：只放行 /v1/app、登录登出、健康检查；证书由 gen-app-cert 生成
+      XIAOJIA_APP_GATEWAY_PORT: "8443"
+      XIAOJIA_APP_TLS_CERT: /app/data/tls/app-gateway.crt
+      XIAOJIA_APP_TLS_KEY: /app/data/tls/app-gateway.key
+    volumes:
+      - ./config:/app/config:ro
+      - ./data/tls:/app/data/tls:ro
+    depends_on:
+      hub-migrate:
+        condition: service_completed_successfully
+    networks: [hub-db, hub]
+    # 只有 App 入口对局域网开放（主端口 8080 不映射）；ufw 再限定只允许家里网段访问 8443
+    ports:
+      - "8443:8443"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  # 运维门户：只给管理员用。只绑本机回环，经 Tailscale serve 以 https 暴露到 tailnet：
+  #   sudo tailscale serve --bg --https=9443 http://127.0.0.1:8090
+  # 审计用只读账号直接查；其余管理操作带管理员登录后的会话去调 Hub。不挂 Docker socket。
+  portal:
+    image: xiaojia-hub:0.1.0
+    command: ["xiaojia-portal", "serve"]
+    environment:
+      XIAOJIA_PORTAL_HUB_URL: "http://hub:8080"
+      XIAOJIA_PORTAL_DATABASE_URL: "postgresql://xiaojia_portal_ro:${XIAOJIA_PORTAL_DB_PASSWORD}@postgres:5432/xiaojia"
+      XIAOJIA_PORTAL_LOKI_URL: "${XIAOJIA_PORTAL_LOKI_URL:-}"
+      XIAOJIA_PORTAL_LOKI_SERVICE_LABEL: "${XIAOJIA_PORTAL_LOKI_SERVICE_LABEL:-container}"
+    volumes:
+      - ./config:/app/config:ro
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      hub:
+        condition: service_started
+    networks: [hub-db, hub]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

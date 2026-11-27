@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}成员与账号{% endblock %}
+{% block page_title %}成员与账号{% endblock %}
+{% block page_sub %}成员来自 config/policy.yaml；登录账号运维门户与以后的家庭 App 共用{% endblock %}
+{% block content %}
+
+<section aria-labelledby="m-h">
+  <h2 id="m-h" class="section-title">{{ icon('users') }} 家庭成员</h2>
+  <div class="member-grid">
+    {% for mid, m in policy.members.items() %}
+    {% set acc = by_member.get(mid) %}
+    <article class="card member role-{{ m.role }}">
+      <div class="member-top">
+        <span class="avatar lg" aria-hidden="true">{{ m.name[:1] }}</span>
+        <div>
+          <div class="member-name">{{ m.name }}</div>
+          <div class="muted small mono">{{ mid }}</div>
+        </div>
+        <span class="tag">{{ {'admin': '管理员', 'member': '成员', 'ward': '监护对象'}[m.role] }}</span>
+      </div>
+      <div class="member-foot">
+        {% if m.role == 'ward' %}
+          <span class="muted small">监护人：{{ m.guardians | join('、') }}</span>
+        {% elif acc %}
+          <span class="small">账号 <strong>{{ acc.username }}</strong></span>
+          {% if acc.disabled_at %}<span class="pill neutral">– 已停用</span>
+          {% elif acc.locked %}<span class="pill warning"><span aria-hidden="true">!</span> 锁定到 {{ acc.locked_until | localtime('%H:%M') }}</span>
+          {% else %}<span class="pill good"><span aria-hidden="true">✓</span> 正常</span>{% endif %}
+        {% else %}
+          <span class="muted small">还没有登录账号</span>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section aria-labelledby="acc-h">
+  <h2 id="acc-h" class="section-title">{{ icon('lock') }} 登录账号</h2>
+  {% if accounts %}
+  <div class="table-card">
+  <table class="grid">
+    <thead><tr><th>用户名</th><th>成员</th><th>状态</th><th>创建</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for a in accounts %}
+      <tr>
+        <td><strong>{{ a.username }}</strong></td>
+        <td><span class="tag">{{ a.member }}</span></td>
+        <td>
+          {% if a.disabled_at %}<span class="pill neutral">– 已停用</span>
+          {% elif a.locked %}<span class="pill warning"><span aria-hidden="true">!</span> 锁定中</span>
+          {% else %}<span class="pill good"><span aria-hidden="true">✓</span> 正常</span>{% endif %}
+          {% if a.failed_attempts %}<span class="muted small">连续失败 {{ a.failed_attempts }} 次</span>{% endif %}
+        </td>
+        <td class="nowrap">{{ a.created_at | localtime('%Y-%m-%d') }}</td>
+        <td class="actions">
+          <details class="inline">
+            <summary class="btn sm">重设密码</summary>
+            <form method="post" action="/members/accounts/{{ a.id }}/password" class="pop">
+              <input type="password" name="password" minlength="10" required autocomplete="new-password" placeholder="新密码（至少 10 位）">
+              <button type="submit" class="primary sm">确定</button>
+            </form>
+          </details>
+          <form method="post" action="/members/accounts/{{ a.id }}/totp" data-confirm="重设后旧的动态口令立即失效，并注销该账号所有会话。继续？">
+            <button type="submit" class="sm">重设动态口令</button>
+          </form>
+          {% if a.locked %}
+          <form method="post" action="/members/accounts/{{ a.id }}/unlock"><button type="submit" class="sm">解锁</button></form>
+          {% endif %}
+          {% if a.member != admin.member %}
+            {% if a.disabled_at %}
+            <form method="post" action="/members/accounts/{{ a.id }}/enable"><button type="submit" class="sm">启用</button></form>
+            {% else %}
+            <form method="post" action="/members/accounts/{{ a.id }}/disable" data-confirm="停用 {{ a.username }}？其会话会立即注销。">
+              <button type="submit" class="danger sm">停用</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  {% set without = [] %}
+  {% for mid, m in policy.members.items() %}{% if m.role != 'ward' and mid not in by_member %}{% set _ = without.append(mid) %}{% endif %}{% endfor %}
+  {% if without %}
+  <form method="post" action="/members/accounts" class="card inline-form">
+    <h3>{{ icon('plus') }} 新建账号</h3>
+    <label>成员 <select name="member">{% for mid in without %}<option value="{{ mid }}">{{ mid }}（{{ policy.members[mid].name }}）</option>{% endfor %}</select></label>
+    <label>用户名 <input name="username" required pattern="[A-Za-z0-9_\-]{2,32}" maxlength="32" autocomplete="off"></label>
+    <label>初始密码 <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <button type="submit" class="primary">创建</button>
+    <p class="muted small">创建后会显示一次动态口令二维码，请当场用手机上的验证器 App 扫描（离线生成口令，不走短信）。</p>
+  </form>
+  {% endif %}
+</section>
+
+<section aria-labelledby="s-h">
+  <h2 id="s-h" class="section-title">{{ icon('activity') }} 登录会话</h2>
+  {% if not sessions %}
+    <div class="card empty"><p>没有有效会话。</p></div>
+  {% else %}
+  <div class="table-card">
+  <table class="grid">
+    <thead><tr><th>成员</th><th>客户端</th><th>登录时间</th><th>最近活动</th><th>到期</th><th>设备</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td><span class="tag">{{ s.member }}</span></td>
+        <td>{{ {'portal': '运维门户', 'app': '家庭 App'}[s.client] }}{% if s.current %} <span class="pill good"><span aria-hidden="true">●</span> 当前</span>{% endif %}</td>
+        <td class="nowrap">{{ s.created_at | localtime('%m-%d %H:%M') }}</td>
+        <td class="nowrap">{{ s.last_seen_at | localtime('%m-%d %H:%M') }}</td>
+        <td class="nowrap">{{ s.expires_at | localtime('%m-%d %H:%M') }}</td>
+        <td class="small muted clip" title="{{ s.user_agent or '' }}">{{ s.user_agent or '' }}</td>
+        <td class="right">
+          <form method="post" action="/members/sessions/{{ s.id }}/revoke" {% if s.current %}data-confirm="这是你当前的会话，注销后需要重新登录。继续？"{% endif %}>
+            <button type="submit" class="sm">注销</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+<div class="two-col">
+<section aria-labelledby="p-h">
+  <h2 id="p-h" class="section-title">{{ icon('key') }} Profile 映射</h2>
+  <div class="table-card">
+  <table class="grid">
+    <thead><tr><th>Profile</th><th>成员 / 系统角色</th><th>可信度</th></tr></thead>
+    <tbody>
+    {% for name, p in policy.profiles.items() %}
+      <tr><td class="mono">{{ name }}</td><td>{{ p.member or ('系统角色：' ~ p.system_role) }}</td>
+        <td>{% if p.trust %}<span class="trust trust-{{ p.trust | lower }}">{{ p.trust }}</span>{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="b-h">
+  <h2 id="b-h" class="section-title">{{ icon('cpu') }} 身体注册表</h2>
+  <div class="table-card">
+  <table class="grid">
+    <thead><tr><th>身体</th><th>位置</th><th>能力</th><th>服务</th></tr></thead>
+    <tbody>
+    {% for bid, b in bodies.items() %}
+      <tr><td><strong>{{ b.name }}</strong><div class="muted small mono">{{ bid }}</div></td><td>{{ b.location }}{% if b.network %} <span class="tag">{{ b.network }}</span>{% endif %}</td><td class="small">{{ b.capabilities | join('、') }}</td><td class="small">{{ b.serves | join('、') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+</div>
+{% endblock %}

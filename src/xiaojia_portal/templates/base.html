@@ -1,0 +1,57 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}灵枢运维{% endblock %} · 灵枢运维</title>
+  <link rel="stylesheet" href="/static/portal.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/portal.js" defer></script>
+</head>
+<body class="{{ 'shell' if admin else 'bare' }}">
+{% if admin %}
+<aside class="sidebar">
+  <a class="brand" href="/">
+    <span class="brand-mark">{{ icon('home') }}</span>
+    <span class="brand-text"><strong>灵枢系统</strong><small>运维门户</small></span>
+  </a>
+  <nav class="nav" aria-label="主导航">
+    {% for key, href, label, ic in [
+      ('overview', '/', '总览', 'grid'),
+      ('audit', '/audit', '审计', 'audit'),
+      ('members', '/members', '成员与账号', 'users'),
+      ('tokens', '/tokens', 'Profile token', 'key'),
+      ('logs', '/logs', '日志', 'terminal'),
+    ] %}
+    <a href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="me">
+    <span class="avatar" aria-hidden="true">{{ admin.name[:1] }}</span>
+    <span class="me-text"><strong>{{ admin.name }}</strong><small>管理员 · {{ admin.member }}</small></span>
+    <form method="post" action="/logout">
+      <button type="submit" class="icon-btn" title="退出登录" aria-label="退出登录">{{ icon('logout') }}</button>
+    </form>
+  </div>
+</aside>
+{% endif %}
+<main class="{% block main_class %}content{% endblock %}">
+  {% if self.page_title() | trim %}
+  <header class="page-head">
+    <div>
+      {% if self.crumb() | trim %}<div class="crumb">{% block crumb %}{% endblock %}</div>{% endif %}
+      <h1>{% block page_title %}{% endblock %}</h1>
+      {% if self.page_sub() | trim %}<p class="page-sub">{% block page_sub %}{% endblock %}</p>{% endif %}
+    </div>
+    <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+  </header>
+  {% endif %}
+  {% if msg %}<p class="flash ok" role="status">{{ icon('check') }} {{ msg }}</p>{% endif %}
+  {% if err %}<p class="flash bad" role="alert">{{ icon('alert') }} {{ err }}</p>{% endif %}
+  {% block content %}{% endblock %}
+  <footer class="foot">灵枢系统运维门户 v{{ version }}</footer>
+</main>
+</body>
+</html>

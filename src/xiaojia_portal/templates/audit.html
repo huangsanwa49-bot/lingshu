@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outcome, who, event_name, icon, risk %}
+{% block title %}审计{% endblock %}
+{% block page_title %}审计{% endblock %}
+{% block page_sub %}只追加的审计记录：工具调用、权限拒绝、登录与管理操作{% endblock %}
+{% block content %}
+<form method="get" action="/audit" class="card filters">
+  <label>从 <input type="datetime-local" name="since" value="{{ q.since or '' }}"></label>
+  <label>到 <input type="datetime-local" name="until" value="{{ q.until or '' }}"></label>
+  <label>成员
+    <select name="member"><option value="">全部</option>
+      {% for m in members %}<option {% if q.member == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Profile
+    <select name="profile"><option value="">全部</option>
+      {% for p in profiles %}<option {% if q.profile == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>事件
+    <select name="event"><option value="">全部</option>
+      {% for e in events %}<option value="{{ e }}" {% if q.event == e %}selected{% endif %}>{{ event_name(e) }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>结果
+    <select name="status"><option value="">全部</option>
+      {% for s in statuses %}<option value="{{ s }}" {% if q.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>工具（前缀）<input name="tool" value="{{ q.tool or '' }}" placeholder="ha.lock" maxlength="64"></label>
+  <div class="filter-actions">
+    <button type="submit" class="primary">{{ icon('filter') }} 查询</button>
+    {% if filtered %}<a href="/audit">清除筛选</a>{% endif %}
+  </div>
+</form>
+
+{% if not rows %}
+  <div class="card empty">{{ icon('audit') }}<p>没有符合条件的记录。</p></div>
+{% else %}
+<div class="table-card">
+<table class="grid">
+  <thead><tr><th>时间</th><th>事件</th><th>谁</th><th>工具</th><th>风险</th><th>结果</th><th>原因 / 错误</th><th class="num">耗时</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="nowrap"><a href="/audit/request/{{ r.request_id }}" title="查看这次请求的全部记录">{{ r.ts | localtime }}</a></td>
+      <td>{{ event_name(r.event) }}{% if r.detail and r.detail.action %} <span class="mono small muted">{{ r.detail.action }}</span>{% endif %}</td>
+      <td>{{ who(r) }}</td>
+      <td class="mono">{{ r.tool or '' }}</td>
+      <td>{{ risk(r.risk) }}</td>
+      <td>{{ outcome(r) }}</td>
+      <td class="reason">{{ r.error or r.reason or '' }}</td>
+      <td class="num">{% if r.duration_ms is not none %}{{ '%.1f' % r.duration_ms }} ms{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if next_url %}<p class="center"><a class="btn" href="{{ next_url }}">更早的记录 →</a></p>{% endif %}
+{% endif %}
+{% endblock %}

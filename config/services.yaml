@@ -1,0 +1,61 @@
+# 运维门户「服务状态」探测的服务。门户在 Docker 网络 xiaojia-hub 与 hub-db 上，
+# 同一 compose 里的服务用服务名访问；宿主机与笔记本上的服务用局域网地址（部署时填，改完重启门户即可）。
+# kind: http（GET url，状态码在 expect 里算在线）或 tcp（端口能连上算在线）
+# enabled: false 表示尚未部署，页面显示“未启用”。
+
+services:
+  - name: Hub
+    group: 中枢
+    kind: http
+    url: http://hub:8080/healthz
+
+  - name: PostgreSQL
+    group: 中枢
+    kind: tcp
+    host: postgres
+    port: 5432
+
+  - name: Hermes（家人实例）
+    group: 中枢
+    kind: http
+    url: http://hermes:8642/health          # 待实测：api_server 的健康检查路径与端口
+    enabled: false
+    note: 阶段 2 第 6 步接入
+
+  - name: Home Assistant
+    group: 中枢
+    kind: http
+    url: http://192.168.1.10:8123/api/      # 迷你主机局域网地址，部署时改；未带令牌返回 401 也算在线
+    expect: [200, 401]
+    enabled: false
+    note: 部署时填写地址
+
+  - name: Mosquitto（TLS）
+    group: 中枢
+    kind: tcp
+    host: 192.168.1.10
+    port: 8883
+    enabled: false
+    note: 部署时填写地址
+
+  - name: Loki
+    group: 中枢
+    kind: http
+    url: http://loki:3100/ready
+    enabled: false
+    note: 阶段 1 部署后启用
+
+  - name: Grafana
+    group: 中枢
+    kind: http
+    url: http://grafana:3000/api/health
+    enabled: false
+    note: 阶段 1 部署后启用
+
+  - name: Hindsight
+    group: 旧笔记本
+    kind: tcp
+    host: 192.168.1.20                      # 笔记本局域网地址，部署时改
+    port: 8888
+    enabled: false
+    note: 填写笔记本地址与端口；fnOS 防火墙需放行迷你主机

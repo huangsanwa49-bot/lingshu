@@ -1,0 +1,27 @@
+# 身体注册表（方案附录 C）
+bodies:
+  nursery-01:
+    name: 婴儿房终端
+    location: 婴儿房
+    hardware: esp32-s3
+    capabilities: [voice, play_audio, white_noise]
+    sensors: [mic]
+    linked: [camera-nursery]          # Frigate 中的摄像头
+    serves: [admin, spouse]
+    local_reflexes:
+      - on: cry_detected
+        do: play_lullaby
+    mqtt_user: body-nursery-01
+
+  car-01:
+    name: 车载终端
+    location: 车
+    hardware: esp32-s3 + air780e
+    capabilities: [voice, buzzer]
+    sensors: [mic, mmwave_rear, obd]
+    serves: [admin, spouse]
+    local_reflexes:
+      - on: locked_and_presence_rear
+        do: [buzzer_alarm, push_alarm]
+    network: 4g
+    mqtt_user: body-car-01
