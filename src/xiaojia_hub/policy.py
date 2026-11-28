@@ -56,10 +56,7 @@ def resolve_identity(config: HubConfig, profile: str) -> Identity | None:
     if p.system_role is not None:
         return Identity(profile, None, "system", None, system_role=p.system_role, body=p.body)
     assert p.member is not None and p.trust is not None
-    if p.member in PSEUDO_MEMBERS:
-        role = PSEUDO_MEMBERS[p.member]
-    else:
-        role = config.policy.members[p.member].role
+    role = PSEUDO_MEMBERS[p.member] if p.member in PSEUDO_MEMBERS else config.policy.members[p.member].role
     return Identity(profile, p.member, role, p.trust, body=p.body)
 
 

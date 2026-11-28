@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
 import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -39,6 +40,8 @@ def pg() -> Iterator[dict[str, str]]:
     try:
         from testcontainers.community.postgres import PostgresContainer
     except ImportError:  # pragma: no cover
+        if os.environ.get("XIAOJIA_REQUIRE_DB"):
+            raise
         pytest.skip("未安装 testcontainers")
     try:
         container = PostgresContainer(
@@ -46,6 +49,9 @@ def pg() -> Iterator[dict[str, str]]:
         )
         container.start()
     except Exception as e:  # Docker 未运行
+        # CI 里要求数据库用例真跑；启动不了就失败，不要静默跳过
+        if os.environ.get("XIAOJIA_REQUIRE_DB"):
+            raise
         pytest.skip(f"无法启动 PostgreSQL 容器：{e}")
     try:
         from xiaojia_hub.db import migrate

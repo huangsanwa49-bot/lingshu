@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.21"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check src tests
+
+  test:
+    name: pytest（含 PostgreSQL）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.21"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: 环境
+        run: uv --version && python --version && docker --version
+      - name: 确认 Docker 可用
+        run: docker info
+      - name: 跑测试（数据库用例必须真跑）
+        env:
+          XIAOJIA_REQUIRE_DB: "1"
+        run: uv run pytest -q --durations=10

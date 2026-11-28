@@ -1,5 +1,7 @@
 # 灵枢系统 Hub（家庭工具网关）v0
 
+[![CI](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml/badge.svg)](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml)
+
 “灵枢系统”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `xiaojia-hub` / `xiaojia_hub`，Hermes 配置里的 `mcp_servers.xiaojia` 不用改。
 
 依据 `../灵枢系统实施方案.md` v1.8 与 `../Hub交接文档.md`，实现阶段 2 的第 1～5 步：
@@ -78,9 +80,12 @@ src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、�
 
 ```bash
 uv sync
+uv run ruff check src tests
 uv run pytest          # 没有 Docker 时数据库相关测试会跳过
 uv run xiaojia-hub check-config
 ```
+
+CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通过 `XIAOJIA_REQUIRE_DB=1` 强制真跑，Docker 起不来就直接失败，不再静默跳过。
 
 ## 部署（迷你主机）
 

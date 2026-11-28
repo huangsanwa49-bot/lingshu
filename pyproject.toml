@@ -36,8 +36,16 @@ module-name = ["xiaojia_common", "xiaojia_hub", "xiaojia_portal"]
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "ruff==0.17.6",
     "testcontainers>=4.15.0",
 ]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
