@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 
 import psycopg
@@ -131,6 +132,40 @@ async def test_voice_r3_pending_lands_in_app_inbox(accounts: Accounts) -> None:
     )  # fmt: skip
     items = await hub.notifications.after("admin", start)
     assert items and items[-1].kind == "approval"
+
+
+async def test_l3_r3_confirmed_from_app(accounts: Accounts) -> None:
+    """L3 直接发起开锁也要手机确认：App 能看到待确认项，确认后才执行。"""
+    await accounts.create("admin", "dad")
+    app = await app_headers(accounts, "dad")
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "ha_lock_unlock", "arguments": {"entity_id": "lock.front_door"}},
+    }
+    r = await accounts.client.post(
+        "/mcp",
+        json=body,
+        headers={
+            "Authorization": f"Bearer {accounts.env['tokens']['admin']}",
+            "Accept": "application/json, text/event-stream",
+        },
+    )
+    data = json.loads(r.json()["result"]["content"][0]["text"])
+    assert data["status"] == "pending"
+    approval_id = data["approval_id"]
+    assert accounts.hub.ha.calls == []
+
+    listed = (await accounts.client.get("/v1/app/approvals", headers=app)).json()["items"]
+    assert any(item["id"] == approval_id and item["tool"] == "ha.lock.unlock" for item in listed)
+
+    ok = await accounts.client.post(f"/v1/app/approvals/{approval_id}/confirm", headers=app)
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["result"]["state"] == "unlocked"
+
+    again = await accounts.client.post(f"/v1/app/approvals/{approval_id}/confirm", headers=app)
+    assert again.status_code == 400
 
 
 async def test_admin_can_send_notification(accounts: Accounts) -> None:

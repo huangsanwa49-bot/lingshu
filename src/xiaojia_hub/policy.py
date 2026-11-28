@@ -13,7 +13,6 @@ from typing import Any
 
 from .config import PSEUDO_MEMBERS, RISKS, HubConfig, ToolPolicy, Trust
 
-APPROVAL_TOOL = "approval.confirm"
 _READ_ACTIONS = frozenset({"read", "recall"})
 
 
@@ -139,17 +138,14 @@ def evaluate(config: HubConfig, identity: Identity, tool: str, args: dict[str, A
     assert identity.trust is not None
     required = config.policy.trust_requirements[tp.risk]
     if _level(identity.trust) < _level(required):
-        if (
-            tp.risk == "R3"
-            and tool != APPROVAL_TOOL
-            and identity.is_person
-            and _level(identity.trust) >= 2
-        ):
+        if tp.risk == "R3" and identity.is_person and _level(identity.trust) >= 2:
             return Verdict(Decision.CONFIRM, f"{tp.risk} 需本人在手机上确认", tp.risk, tp)
         return _deny(f"{tp.risk} 需要可信度 {required}，当前 {identity.trust}", tp)
 
     if tp.risk == "R3" and tp.confirm:
-        return Verdict(Decision.ALLOW, "L3 本人；确认由对话层审批完成", tp.risk, tp)
+        # 即使 L3 也先生成待确认项，由本人手机确认后再执行；
+        # 不依赖仓库外的对话层是否真的做了二次确认。
+        return Verdict(Decision.CONFIRM, "R3 需本人在手机上确认", tp.risk, tp)
     return Verdict(Decision.ALLOW, "符合权限", tp.risk, tp)
 
 

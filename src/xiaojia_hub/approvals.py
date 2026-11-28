@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -14,6 +15,16 @@ from psycopg_pool import AsyncConnectionPool
 
 from .errors import ToolError
 from .policy import Identity
+
+
+@dataclass(frozen=True)
+class PendingApproval:
+    id: uuid.UUID
+    profile: str
+    tool: str
+    args: dict[str, Any]
+    created_at: datetime
+    expires_at: datetime
 
 
 class ApprovalStore:
@@ -53,3 +64,13 @@ class ApprovalStore:
                 (identity.profile, approval_id),
             )
         return tool, args
+
+    async def list_pending(self, member: str) -> list[PendingApproval]:
+        async with self._pool.connection() as conn:
+            cur = await conn.execute(
+                "SELECT id, profile, tool, args, created_at, expires_at FROM approvals"
+                " WHERE member = %s AND status = 'pending' AND expires_at > now()"
+                " ORDER BY created_at DESC",
+                (member,),
+            )
+            return [PendingApproval(*row) for row in await cur.fetchall()]

@@ -11,6 +11,8 @@ import httpx
 import psycopg
 import pytest
 
+from .conftest import Accounts
+
 pytestmark = pytest.mark.db
 
 MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -115,9 +117,9 @@ async def test_tools_list_filtered_by_identity(hub_app: dict) -> None:
     guest = await names("guest")
     assert guest == {"demo_echo", "ha_light_list", "ha_light_turn_on", "ha_light_turn_off", "ha_sensor_read"}
     admin = await names("admin")
-    assert {"ha_lock_unlock", "approval_confirm"} <= admin
+    assert "ha_lock_unlock" in admin
     voice = await names("admin-voice")
-    assert "ha_lock_unlock" in voice and "approval_confirm" not in voice
+    assert "ha_lock_unlock" in voice
     steward = await names("steward")
     assert "ha_lock_unlock" not in steward
 
@@ -182,16 +184,30 @@ async def test_light_tool_cannot_touch_lock(hub_app: dict) -> None:
     assert len(hub_app["ha"].calls) == calls_before
 
 
-async def test_admin_l3_unlock_executes(hub_app: dict) -> None:
+async def test_admin_l3_unlock_also_needs_confirmation(hub_app: dict, accounts: Accounts) -> None:
+    """L3 本人直接开锁也不再一步执行：先生成待确认项，本人在 App 确认后才开门。"""
+    await accounts.create("admin", "dad")
+    app = await accounts.session("dad", client="app")
+
     is_error, data = await call(hub_app, "admin", "ha_lock_unlock", {"entity_id": "lock.front_door"})
-    assert not is_error and data["state"] == "unlocked"
+    assert not is_error and data["status"] == "pending"
+    assert hub_app["ha"].calls == []
+
+    r = await accounts.client.post(f"/v1/app/approvals/{data['approval_id']}/confirm", headers=app)
+    assert r.status_code == 200, r.text
+    assert r.json()["result"]["state"] == "unlocked"
 
 
 # ---- R3 语音发起 → 手机确认 ----
 
 
-async def test_voice_r3_requires_phone_confirmation(hub_app: dict, pg: dict[str, str]) -> None:
+async def test_voice_r3_requires_phone_confirmation(hub_app: dict, pg: dict[str, str], accounts: Accounts) -> None:
     ha, notifier = hub_app["ha"], hub_app["notifier"]
+    await accounts.create("admin", "dad")
+    await accounts.create("spouse", "mom")
+    admin_app = await accounts.session("dad", client="app")
+    spouse_app = await accounts.session("mom", client="app")
+
     calls_before = len(ha.calls)
     is_error, data = await call(hub_app, "admin-voice", "ha_lock_unlock", {"entity_id": "lock.front_door"})
     assert not is_error and data["status"] == "pending"
@@ -199,31 +215,35 @@ async def test_voice_r3_requires_phone_confirmation(hub_app: dict, pg: dict[str,
     assert len(ha.calls) == calls_before
     assert notifier.sent[-1][0] == "admin" and approval_id in notifier.sent[-1][1]
 
-    # 别人不能放行；本人的 L2 profile 也不能
-    is_error, data = await call(hub_app, "spouse", "approval_confirm", {"approval_id": approval_id})
-    assert is_error and "本人" in data["message"]
+    # 别人不能放行；MCP 已经不再提供确认工具，只有本人 App 会话可以
+    r = await accounts.client.post(f"/v1/app/approvals/{approval_id}/confirm", headers=spouse_app)
+    assert r.status_code == 400 and "本人" in r.json()["detail"]
     is_error, data = await call(hub_app, "admin-voice", "approval_confirm", {"approval_id": approval_id})
-    assert is_error and data["status"] == "denied"
+    assert is_error and data["message"] == "工具不存在"
     assert len(ha.calls) == calls_before
 
     last = max_audit_id(pg)
-    is_error, data = await call(hub_app, "admin", "approval_confirm", {"approval_id": approval_id})
-    assert not is_error and data["tool"] == "ha.lock.unlock" and data["result"]["state"] == "unlocked"
+    r = await accounts.client.post(f"/v1/app/approvals/{approval_id}/confirm", headers=admin_app)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["tool"] == "ha.lock.unlock" and body["result"]["state"] == "unlocked"
     assert ha.calls[-1] == ("lock", "unlock", {"entity_id": "lock.front_door"})
-    events = [(r["event"], r["tool"], r["status"]) for r in audit_since(pg, last)]
+    events = [(row["event"], row["tool"], row["status"]) for row in audit_since(pg, last)]
     assert ("approval_executed", "ha.lock.unlock", "started") in events
     assert ("tool_result", "ha.lock.unlock", "ok") in events
 
     # 只能放行一次
-    is_error, data = await call(hub_app, "admin", "approval_confirm", {"approval_id": approval_id})
-    assert is_error and "已处理" in data["message"]
+    r = await accounts.client.post(f"/v1/app/approvals/{approval_id}/confirm", headers=admin_app)
+    assert r.status_code == 400 and "已处理" in r.json()["detail"]
 
 
-async def test_expired_approval_rejected(hub_app: dict) -> None:
+async def test_expired_approval_rejected(hub_app: dict, accounts: Accounts) -> None:
+    await accounts.create("spouse", "mom")
+    app = await accounts.session("mom", client="app")
     hub_app["hub"].approval_ttl_seconds = 0
     _, data = await call(hub_app, "spouse-voice", "ha_lock_lock", {"entity_id": "lock.front_door"})
-    is_error, data = await call(hub_app, "spouse", "approval_confirm", {"approval_id": data["approval_id"]})
-    assert is_error and "过期" in data["message"]
+    r = await accounts.client.post(f"/v1/app/approvals/{data['approval_id']}/confirm", headers=app)
+    assert r.status_code == 400 and "过期" in r.json()["detail"]
 
 
 # ---- 审计不可用时不执行 ----

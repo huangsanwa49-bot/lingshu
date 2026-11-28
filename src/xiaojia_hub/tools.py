@@ -14,9 +14,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .ha import HomeAssistant
-from .policy import APPROVAL_TOOL, Identity
-
-ConfirmFn = Callable[[Identity, uuid.UUID, uuid.UUID], Awaitable[Any]]
+from .policy import Identity
 
 
 @dataclass(frozen=True)
@@ -24,8 +22,6 @@ class ToolContext:
     identity: Identity
     request_id: uuid.UUID
     ha: HomeAssistant
-    # 由执行层注入，避免工具直接依赖 Hub 这个组合根
-    confirm: ConfirmFn
 
 
 Handler = Callable[[ToolContext, Any], Awaitable[Any]]
@@ -135,17 +131,6 @@ async def _unlock(ctx: ToolContext, a: LockArgs) -> Any:
     return _summary(await ctx.ha.get_state(a.entity_id))
 
 
-# ---- R3 确认 ----
-
-
-class ConfirmArgs(_Args):
-    approval_id: uuid.UUID
-
-
-async def _confirm(ctx: ToolContext, a: ConfirmArgs) -> Any:
-    return await ctx.confirm(ctx.identity, a.approval_id, ctx.request_id)
-
-
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("demo.echo", "联调用的假工具：原样返回文本。", EchoArgs, _echo),
     ToolSpec("ha.light.list", "列出家里的灯及其开关状态。", NoArgs, _light_list),
@@ -154,12 +139,6 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("ha.sensor.read", "读取一个传感器（温度、湿度等）的当前值。", SensorArgs, _sensor_read),
     ToolSpec("ha.lock.lock", "锁上门锁（高风险操作）。", LockArgs, _lock),
     ToolSpec("ha.lock.unlock", "打开门锁（高风险操作，需本人确认）。", LockArgs, _unlock),
-    ToolSpec(
-        APPROVAL_TOOL,
-        "本人确认放行一条由语音发起的高风险操作（待确认项 ID 来自手机通知）。",
-        ConfirmArgs,
-        _confirm,
-    ),
 )
 
 

@@ -14,7 +14,7 @@
 
 代码已超出第 5 步：成员账号与登录、家庭 App 接口（`/v1/app`）、运维门户（`xiaojia_portal`）也在同一仓库实现；阶段评审与遗留风险见 `HUB_REVIEW.md`，入口见下一节。
 
-另外实现了语音发起 R3 的待确认流程（方案 3.2）：L2 本人调 R3 工具时 Hub 不执行，生成 2 分钟有效的待确认项并通知本人；本人的 L3 profile 调 `approval.confirm` 放行，Hub 以 L3 身份重新判定后执行。通知目前只写日志（`LogNotifier`），第 6 步换成飞书发送接口。
+另外实现了 R3 的待确认流程（方案 3.2）：L2 本人调 R3 工具时 Hub 不执行，生成 2 分钟有效的待确认项并通知本人；L3 本人直接调带 `confirm: true` 的 R3 工具（门锁、系统配置）也走同一流程，不再依赖对话层做二次确认。本人在家庭 App 的「待确认」列表里确认，Hub 以 L3 身份重新判定后执行；确认入口只在 App 登录会话里，profile token（含 Hermes）不能代确认。通知写进成员收件箱，由 App 取走播报。
 
 ## 调用流程
 
@@ -102,4 +102,5 @@ docker compose run --rm hub xiaojia-hub token create admin --note "Hermes admin 
 - 第 6 步起：飞书通知、xiaojia-guard 插件、Hermes 接入。
 - `child.*`、`family.*`、`memory.*`、`notify` 工具（第 7 步，需要 Hindsight）。权限规则已在配置里，未实现的工具调用会返回“工具不存在”。
 - 语音桥、事件预筛、MQTT。
+- Android App 的「待确认」页面：API 已提供（`GET /v1/app/approvals`、`POST /v1/app/approvals/{id}/confirm`），App 更新前 R3 操作只能收到通知，无法在手机上放行。
 - 审计同步 Loki 依赖容器日志采集，阶段 1 的 Loki 配置里还要加采集端。

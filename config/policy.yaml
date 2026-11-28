@@ -32,7 +32,6 @@ tools:
   family.share:      { risk: R2, owner_only: true }         # 本人确认后写入 family
   memory.share:      { risk: R2, owner_only: true }         # 定向共享
   notify:            { risk: R1 }                           # 推送通知（管家可用）
-  approval.confirm:  { risk: R3 }                           # 放行语音发起的 R3（须同一成员，L3）
   ha.lock.*:         { risk: R3, confirm: true }
   system.config.*:   { risk: R3, roles: [admin], confirm: true }
 

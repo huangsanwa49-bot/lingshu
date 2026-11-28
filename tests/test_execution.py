@@ -109,3 +109,17 @@ async def test_voice_r3_needs_same_member_and_executes_once(config: HubConfig) -
 
     with pytest.raises(ToolError, match="已处理"):
         await executor.confirm_approval(admin, approval_id, uuid.uuid4())
+
+
+async def test_l3_r3_uses_the_same_confirmation(config: HubConfig) -> None:
+    """L3 本人直接调 R3 也先生成待确认项，确认后才执行。"""
+    executor, _, _, _ = make_executor(config)
+    admin = resolve_identity(config, "admin")
+    assert admin is not None
+
+    out = await executor.call(admin, "ha_lock_unlock", {"entity_id": "lock.front_door"})
+    assert out.status == "pending"
+    approval_id = uuid.UUID(out.data["approval_id"])
+
+    result = await executor.confirm_approval(admin, approval_id, uuid.uuid4())
+    assert result["tool"] == "ha.lock.unlock" and result["result"]["state"] == "unlocked"

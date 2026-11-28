@@ -99,8 +99,10 @@ class Hub:
     ) -> ToolOutcome:
         return await self.executor.call(identity, mcp_name, raw_args, client_ip=client_ip)
 
-    async def confirm_approval(self, identity: Identity, approval_id: uuid.UUID, request_id: uuid.UUID) -> Any:
-        return await self.executor.confirm_approval(identity, approval_id, request_id)
+    async def confirm_approval(
+        self, identity: Identity, approval_id: uuid.UUID, request_id: uuid.UUID, *, client_ip: str | None = None
+    ) -> Any:
+        return await self.executor.confirm_approval(identity, approval_id, request_id, client_ip=client_ip)
 
     async def write_audit(self, rec: AuditRecord) -> None:
         await self.executor.write_audit(rec)

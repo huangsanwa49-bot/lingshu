@@ -145,18 +145,26 @@ class ToolExecutor:
 
         return await self._run(spec, identity, parsed, rec)
 
-    async def confirm_approval(self, identity: Identity, approval_id: uuid.UUID, request_id: uuid.UUID) -> Any:
-        """approval.confirm 的实现：校验同一成员、未过期，再以确认人（L3 本人）的身份重新判定并执行。"""
+    async def confirm_approval(
+        self, identity: Identity, approval_id: uuid.UUID, request_id: uuid.UUID, *, client_ip: str | None = None
+    ) -> Any:
+        """家庭 App 的确认接口：校验同一成员、未过期，再以确认人（L3 本人）的身份重新判定并执行。"""
         tool, args = await self._approvals.claim(approval_id, identity)
         spec = self._by_policy_name.get(tool)
         if spec is None:
             raise ToolError("待确认的工具已下线")
         verdict = evaluate(self._config, identity, spec.name, args)
         rec = AuditRecord(
-            event="approval_executed", request_id=request_id, tool=spec.name, detail={"approval_id": str(approval_id)}
+            event="approval_executed",
+            request_id=request_id,
+            tool=spec.name,
+            client_ip=client_ip,
+            detail={"approval_id": str(approval_id)},
         ).with_identity(identity)
         self._fill_verdict(rec, verdict, args)
-        if not verdict.allowed:
+        # ALLOW 或 CONFIRM 都可以执行：走到这里说明待确认项刚被本人认领，
+        # CONFIRM 指的就是这次确认要放行的动作，不能再生成一个新的待确认项。
+        if verdict.decision is Decision.DENY:
             rec.status = "denied"
             await self.write_audit(rec)
             raise ToolError(f"拒绝：{verdict.reason}")
@@ -187,7 +195,7 @@ class ToolExecutor:
             log.exception("写审计失败，拒绝执行 %s", spec.name)
             return ToolOutcome("error", message="审计不可用，暂不执行")
 
-        ctx = ToolContext(identity=identity, request_id=rec.request_id, ha=self._ha, confirm=self.confirm_approval)
+        ctx = ToolContext(identity=identity, request_id=rec.request_id, ha=self._ha)
         t0 = time.perf_counter()
         status, data, error = "ok", None, None
         try:

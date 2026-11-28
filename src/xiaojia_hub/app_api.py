@@ -4,8 +4,9 @@
 - brief：小助理播报（问候、关心、天气、未读数）
 - chat：对话，转给该成员的 Hermes profile；内容不入库，审计只记长度与耗时
 - notifications：长轮询取通知、标记已读
+- approvals：列出待确认的 R3 操作，并在手机上确认执行
 
-后续的设备控制、R3 审批等以新的路由模块加在这里，App 端对应新增功能模块。
+后续的设备控制等以新的路由模块加在这里，App 端对应新增功能模块。
 """
 
 from __future__ import annotations
@@ -31,11 +32,12 @@ from .chat import (
     weather_data,
     weather_summary_from_data,
 )
+from .errors import ToolError
 from .policy import Identity
 from .web import StrictBody, client_ip, hub_of
 
 API_VERSION = 1
-FEATURES = ["chat", "brief", "notifications"]  # App 按此显示功能模块；以后加 "devices"、"approvals"、"voice"
+FEATURES = ["chat", "brief", "notifications", "approvals"]  # App 按此显示功能模块；以后加 "devices"、"voice"
 
 
 async def require_app_session(request: Request) -> tuple[Identity, SessionInfo]:
@@ -173,3 +175,37 @@ async def mark_read(notification_id: int, request: Request, ctx: AppDep) -> dict
     identity, _ = ctx
     ok = await hub_of(request).notifications.mark_read(identity.member or "", notification_id)
     return {"ok": ok}
+
+
+# ---- R3 待确认项 ----
+
+
+@router.get("/approvals")
+async def list_approvals(request: Request, ctx: AppDep) -> dict[str, Any]:
+    identity, _ = ctx
+    hub = hub_of(request)
+    descriptions = {t.name: t.description for t in hub.registry.values()}
+    items = await hub.approvals.list_pending(identity.member or "")
+    return {
+        "items": [
+            {
+                "id": str(a.id),
+                "tool": a.tool,
+                "description": descriptions.get(a.tool),
+                "args": a.args,
+                "created_at": a.created_at.isoformat(),
+                "expires_at": a.expires_at.isoformat(),
+            }
+            for a in items
+        ]
+    }
+
+
+@router.post("/approvals/{approval_id}/confirm")
+async def confirm_approval(approval_id: uuid.UUID, request: Request, ctx: AppDep) -> dict[str, Any]:
+    identity, _ = ctx
+    try:
+        result = await hub_of(request).confirm_approval(identity, approval_id, uuid.uuid4(), client_ip=client_ip(request))
+    except ToolError as e:
+        raise HTTPException(400, str(e)) from e
+    return result

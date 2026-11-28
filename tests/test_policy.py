@@ -63,20 +63,17 @@ def test_match_tool_prefers_exact_then_longest_pattern(config: HubConfig) -> Non
         ("admin", "family.share", {"owner": "admin"}, A),
         ("admin", "family.share", {"owner": "spouse"}, D),
         ("household", "family.share", {}, D),
-        # R3：L3 本人直接放行（对话层已审批）；L2 本人 → 需确认；L1/L0 拒绝
-        ("admin", "ha.lock.unlock", {}, A),
-        ("spouse", "ha.lock.unlock", {}, A),
+        # R3 带 confirm：L3 本人也要手机确认；L2 本人同样需确认；L1/L0 拒绝
+        ("admin", "ha.lock.unlock", {}, C),
+        ("spouse", "ha.lock.unlock", {}, C),
         ("admin-voice", "ha.lock.unlock", {}, C),
         ("household", "ha.lock.unlock", {}, D),
         ("guest", "ha.lock.unlock", {}, D),
         # roles：system.config 仅管理员
-        ("admin", "system.config.update", {}, A),
+        ("admin", "system.config.update", {}, C),
         ("spouse", "system.config.update", {}, D),
         ("admin-voice", "system.config.update", {}, C),
         ("spouse-voice", "system.config.update", {}, D),
-        # approval.confirm 只能由 L3 调用，且自身不会再生成待确认项
-        ("admin", "approval.confirm", {}, A),
-        ("admin-voice", "approval.confirm", {}, D),
         # 管家：可读孩子档案、可通知；不能 R3、不能碰个人与定向共享记忆、不能写孩子档案
         ("steward", "child.read", {"child_id": "baby"}, A),
         ("steward", "notify", {}, A),
