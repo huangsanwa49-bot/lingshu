@@ -1,0 +1,6 @@
+# 合并进 ~/.hermes/config.yaml（或每个 profile 的 config.yaml）的 model 段。
+model:
+  default: ds/deepseek-v4.1-flash
+  provider: custom:10r
+  base_url: http://192.168.33.30:20127/v1
+  api_mode: chat_completions

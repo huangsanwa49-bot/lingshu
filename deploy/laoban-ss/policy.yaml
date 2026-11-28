@@ -1,0 +1,42 @@
+# 生产家庭配置：laoban（admin）与 ss（spouse）。
+# Hub 的对话 profile 名必须与 Hermes 的 profile 名一致：laoban / ss。
+# token 不写在这里：token 只以哈希存库，映射到下面的 profiles。
+
+members:
+  laoban:
+    name: laoban
+    role: admin
+  ss:
+    name: ss
+    role: member
+
+system_roles:
+  steward:                  # “管家”（事件循环，方案 3.5）
+    can_read: [child]
+    can_notify: true
+    deny: [R3, "memory.*"]
+
+tools:
+  demo.echo:         { risk: R0 }
+  ha.light.*:        { risk: R0 }
+  ha.sensor.*:       { risk: R0 }
+  child.read:        { risk: R1, guardians_only: true }
+  child.record:      { risk: R1, guardians_only: true }
+  family.recall:     { risk: R1 }
+  family.share:      { risk: R2, owner_only: true }
+  memory.share:      { risk: R2, owner_only: true }
+  notify:            { risk: R1 }
+  ha.lock.unlock:    { risk: R3, confirm: true }          # 开门：本人手机确认
+  ha.lock.lock:      { risk: R1 }                          # 锁门：安全方向，不要求确认
+  system.config.*:   { risk: R3, roles: [admin], confirm: true }
+
+trust_requirements:
+  R0: L0
+  R1: L1
+  R2: L2
+  R3: L3
+
+profiles:
+  laoban: { member: laoban, trust: L3 }   # Hermes profile 同名
+  ss:     { member: ss,     trust: L3 }   # Hermes profile 同名
+  steward: { system_role: steward }

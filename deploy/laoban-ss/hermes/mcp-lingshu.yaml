@@ -1,0 +1,8 @@
+# 合并进每个要接 Hub 的 Hermes profile 的 config.yaml。
+mcp_servers:
+  lingshu:
+    url: "http://127.0.0.1:8080/mcp"
+    headers:
+      Authorization: "Bearer ${LINGSHU_HUB_TOKEN}"
+    enabled: true
+    trust: full

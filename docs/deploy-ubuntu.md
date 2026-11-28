@@ -2,7 +2,8 @@
 
 目标主机：一台 Ubuntu 24.04 迷你主机，同时跑 Hermes 和 lingshu Hub。Hub 管账号、权限、审计、通知与 R3 确认；Hermes 是家人对话/工具层。
 
-> 升级流程见 [`upgrade.md`](upgrade.md)。本文是给实际部署用的操作页。所有口令、token、私钥都只写进目标机的 `.env` 或 `~/.hermes`，不要进 Git。每台机器的 IP、用户名、HA 实体 ID 用占位符，部署时替换。
+> 升级流程见 [`upgrade.md`](upgrade.md)。本文是给实际部署用的操作页。
+> 本机 `192.168.33.66` 的实际成员是 `laoban`（admin）/ `ss`（spouse），对应配置在 [`deploy/laoban-ss/`](../deploy/laoban-ss/)；部署时用它覆盖 `config/`。所有口令、token、私钥都只写进目标机的 `.env` 或 `~/.hermes`，不要进 Git。每台机器的 IP、用户名、HA 实体 ID 用占位符，部署时替换。
 
 ## 0. 架构与端口
 
@@ -99,14 +100,14 @@ Hermes 默认只绑 127.0.0.1；这里绑 0.0.0.0 是为了让 Docker 里的 Hub
 
 ### 2.3 Hub 需要的 profile
 
-Hub 的 `chat_profile_for` 会找成员对应的 L3 profile，名字默认是 `admin` 和 `spouse`。Hermes 现有的是 `auditor/solver/tester/wife`，必须二选一：
+Hub 的 `chat_profile_for` 会找成员对应的 L3 profile。**本机约定 laoban / ss，和 Hermes profile 同名**（配置见 `deploy/laoban-ss/`）：
 
-- 在 Hermes 建 `admin`、`spouse` 两个 profile，并把模型/provider 配好：
-  ```bash
-  docker compose exec gateway hermes profile create admin
-  docker compose exec gateway hermes profile create spouse
-  ```
-- 或改 Hub `config/policy.yaml` 里 `profiles` 的名字，让 L3 profile 指向 Hermes 已有名字（如 `wife`），并重新 `token create`。
+```bash
+docker compose exec gateway hermes profile create laoban
+docker compose exec gateway hermes profile create ss
+```
+
+每个 profile 用 `deploy/laoban-ss/hermes/model-10r.yaml` 的 10R 模型配置；API key 从现有 `~/.hermes/.env` 的 `HERMES_CUSTOM_192_168_33_30_20127_API_KEY` 迁。
 
 两个 profile 的 `~/.hermes/profiles/<name>/.env` 都要有：
 - `API_SERVER_KEY`：与上面**同一个值**（Hub 只持有一个 key）。
@@ -148,6 +149,9 @@ git clone https://github.com/huangsanwa49-bot/lingshu.git /opt/lingshu
 cd /opt/lingshu
 cp .env.example .env
 chmod 600 .env
+# 本机生产成员配置（laoban/ss），覆盖演示配置
+cp deploy/laoban-ss/policy.yaml config/policy.yaml
+cp deploy/laoban-ss/bodies.yaml config/bodies.yaml
 ```
 
 `.env` 至少填：
@@ -195,14 +199,15 @@ curl -sk https://127.0.0.1:8443/healthz | jq
 首次创建管理员账号（门户登录用）：
 
 ```bash
-docker compose run --rm -it hub lingshu-hub account create admin <用户名>
+docker compose run --rm -it hub lingshu-hub account create laoban laoban
+docker compose run --rm -it hub lingshu-hub account create ss ss
 ```
 
 再签发 profile token（Hermes 用）：
 
 ```bash
-docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin"
-docker compose run --rm hub lingshu-hub token create spouse --note "Hermes spouse"
+docker compose run --rm hub lingshu-hub token create laoban --note "Hermes laoban"
+docker compose run --rm hub lingshu-hub token create ss --note "Hermes ss"
 ```
 
 明文 token 只显示一次；分别写进对应 Hermes profile 的 `.env` 的 `LINGSHU_HUB_TOKEN`。给家人的 App 账号用 `account create <member> <username>` 创建，验证器扫码。
@@ -261,7 +266,6 @@ tar czf /backup/lingshu-config-$(date +%F).tgz /opt/lingshu/.env /opt/lingshu/da
 
 ## 8. 待确认
 
-- Hermes 是**迁移现有 `~/.hermes`**（含飞书/模型/profile 配置），还是新装空 Hermes？
-- Hermes 的 profile 是用 `admin`/`spouse`，还是把 Hub 的 profile 名改成现有 `wife` 等？
-- 迷你主机 IP、SSH 用户名/端口，以及是否接受用部署公钥登录。
-- HA 是否已有地址和长期令牌；真实门锁实体 ID。
+- 本机已定：全新 Hermes，模型 10R，profile 用 `laoban`/`ss`，两人都装 App；记忆后续再迁。
+- 还缺：SSH 用户名（IP 192.168.33.66、端口 22 已通）、部署公钥加入 `authorized_keys`。
+- HA 地址/长期令牌、真实门锁测试实体；先用假 HA 或非关键实体。
