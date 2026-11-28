@@ -104,10 +104,10 @@ docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin 
 
 ## 从 v0（xiaojia 命名）升级到 v1.1
 
-v1.1 是一次不兼容的命名升级，旧配置不能直接复用：
+v1.1 是一次不兼容的命名升级，旧配置不能直接复用。顺序建议：先停旧 compose 项目（`docker compose -p xiaojia-hub down`）、备份 `data/postgres`，再改名与更新 `.env`，最后按新项目启动并跑迁移。
 
 1. `.env`：所有 `XIAOJIA_*` → `LINGSHU_*`，门户的 `XIAOJIA_PORTAL_*` → `LINGSHU_PORTAL_*`；Hermes profile 的 `XIAOJIA_HUB_TOKEN` → `LINGSHU_HUB_TOKEN`。
-2. 数据库名与属主角色：以属主身份连到 `postgres` 库执行 `ALTER DATABASE xiaojia RENAME TO lingshu;` 和 `ALTER ROLE xiaojia_owner RENAME TO lingshu_owner;`，再运行 `hub-migrate`；迁移 005 会把 `xiaojia_app` / `xiaojia_portal_ro` 改名为 `lingshu_*`。先在备份上演练。
+2. 数据库名与属主角色：以超级用户（属主账号或 `postgres`）连到 `postgres` 库执行 `ALTER DATABASE xiaojia RENAME TO lingshu;` 和 `ALTER ROLE xiaojia_owner RENAME TO lingshu_owner;`，再运行 `hub-migrate`；迁移 005 会把 `xiaojia_app` / `xiaojia_portal_ro` 改名为 `lingshu_*`。先在备份上演练。
 3. 旧 profile token（`xjh_`）与登录会话（`xjs_`）全部失效：重新 `lingshu-hub token create`，家人重新登录；门户 cookie 名已改为 `lingshu_portal`，浏览器也会要求重新登录。
 4. Hermes：`mcp_servers.xiaojia` → `mcp_servers.lingshu`，token 环境变量改为 `LINGSHU_HUB_TOKEN`；工具名前缀会从 `xiaojia_` 变成 `lingshu_`，xiaojia-guard 里的映射要同步。
 5. 旧 compose 项目 `xiaojia-hub` 的容器先停掉，再按新项目 `lingshu-hub` 启动；数据库 bind mount 路径仍是 `./data/postgres`。
