@@ -118,8 +118,10 @@ async def test_tools_list_filtered_by_identity(hub_app: dict) -> None:
     assert guest == {"demo_echo", "ha_light_list", "ha_light_turn_on", "ha_light_turn_off", "ha_sensor_read"}
     admin = await names("admin")
     assert "ha_lock_unlock" in admin
+    assert "approval_confirm" not in admin
     voice = await names("admin-voice")
     assert "ha_lock_unlock" in voice
+    assert "approval_confirm" not in voice
     steward = await names("steward")
     assert "ha_lock_unlock" not in steward
 

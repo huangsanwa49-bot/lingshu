@@ -168,6 +168,44 @@ async def test_l3_r3_confirmed_from_app(accounts: Accounts) -> None:
     assert again.status_code == 400
 
 
+async def test_approval_confirm_requires_app_session_and_same_member(accounts: Accounts) -> None:
+    """PR #1 的担心：profile token / 门户会话不能代替手机确认，别人的 App 会话也不行。"""
+    await accounts.create("admin", "dad")
+    await accounts.create("spouse", "mom")
+    admin_app = await accounts.session("dad", client="app")
+    spouse_app = await accounts.session("mom", client="app")
+    portal = await accounts.session("dad", client="portal")
+
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "ha_lock_unlock", "arguments": {"entity_id": "lock.front_door"}},
+    }
+    r = await accounts.client.post(
+        "/mcp",
+        json=body,
+        headers={
+            "Authorization": f"Bearer {accounts.env['tokens']['admin']}",
+            "Accept": "application/json, text/event-stream",
+        },
+    )
+    data = json.loads(r.json()["result"]["content"][0]["text"])
+    assert data["status"] == "pending"
+    approval_id = data["approval_id"]
+    url = f"/v1/app/approvals/{approval_id}/confirm"
+
+    profile = {"Authorization": f"Bearer {accounts.env['tokens']['admin']}"}
+    assert (await accounts.client.post(url, headers=profile)).status_code == 403
+    assert (await accounts.client.post(url, headers=portal)).status_code == 403
+    other = await accounts.client.post(url, headers=spouse_app)
+    assert other.status_code == 400 and "本人" in other.json()["detail"]
+    assert accounts.hub.ha.calls == []
+
+    ok = await accounts.client.post(url, headers=admin_app)
+    assert ok.status_code == 200 and ok.json()["result"]["state"] == "unlocked"
+
+
 async def test_admin_can_send_notification(accounts: Accounts) -> None:
     await accounts.create("admin", "dad")
     admin = await accounts.session("dad", client="portal")
