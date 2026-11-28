@@ -91,14 +91,20 @@ CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通
 
 ## 部署（迷你主机）
 
+完整步骤（Hermes、端口、防火墙、回滚）见 [`docs/deploy-ubuntu.md`](docs/deploy-ubuntu.md)。最短路径：
+
 ```bash
-cp .env.example .env && chmod 600 .env   # 填三个数据库口令；HA 地址与长期令牌可后填
+cp .env.example .env && chmod 600 .env   # 填三个数据库口令
 docker compose build
+docker compose run --rm hub lingshu-hub gen-secret-key   # 输出写进 LINGSHU_SECRET_KEY
+mkdir -p data/tls
+docker compose run --rm hub lingshu-hub gen-app-cert --host <迷你主机局域网IP>
 docker compose up -d                     # 先跑 hub-migrate，成功后启动 hub
+docker compose run --rm -it hub lingshu-hub account create admin <用户名>
 docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin profile"
 ```
 
-明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
+没有 TLS 证书 Hub 不会启动；没有管理员账号门户无法登录。明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
 
 网络：PostgreSQL 只在内部网络 `hub-db`；Hub 在 `lingshu-hub` 网络上，Hermes 容器加入该网络后用 `http://hub:8080/mcp` 访问。compose 不映射 Hub 端口。
 
