@@ -28,7 +28,12 @@ services:
     restart: unless-stopped
 
   hub-migrate:
-    build: .
+    build:
+      context: .
+      args:
+        VERSION: "1.1.0"
+        REVISION: "${LINGSHU_BUILD_REVISION:-unknown}"
+        CREATED: "${LINGSHU_BUILD_CREATED:-2026-11-28T00:00:00Z}"
     image: lingshu-hub:1.1.0
     command: ["lingshu-hub", "migrate"]
     environment:

@@ -166,7 +166,7 @@ LINGSHU_HERMES_API_KEY=<与 Hermes API_SERVER_KEY 相同>
 生成 secret 与证书（先 build，`run` 才能用镜像）：
 
 ```bash
-docker compose build
+LINGSHU_BUILD_REVISION=$(git rev-parse HEAD) LINGSHU_BUILD_CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ) docker compose build
 docker compose run --rm hub lingshu-hub gen-secret-key   # 把输出写进 .env
 mkdir -p data/tls
 docker compose run --rm hub lingshu-hub gen-app-cert --host <迷你主机局域网IP>
