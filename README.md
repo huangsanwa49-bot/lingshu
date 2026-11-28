@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml/badge.svg)](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml)
 
-“灵枢系统”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `xiaojia-hub` / `xiaojia_hub`，Hermes 配置里的 `mcp_servers.xiaojia` 不用改。
+“灵枢系统”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `xiaojia-hub` / `xiaojia_hub`（共用包为 `xiaojia_common`），Hermes 配置里的 `mcp_servers.xiaojia` 不用改。
 
 依据 `../灵枢系统实施方案.md` v1.8 与 `../Hub交接文档.md`，实现阶段 2 的第 1～5 步：
 

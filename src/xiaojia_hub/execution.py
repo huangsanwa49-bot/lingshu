@@ -168,7 +168,11 @@ class ToolExecutor:
             rec.status = "denied"
             await self.write_audit(rec)
             raise ToolError(f"拒绝：{verdict.reason}")
-        outcome = await self._run(spec, identity, spec.args_model.model_validate(args), rec)
+        try:
+            parsed = spec.args_model.model_validate(args)
+        except ValidationError as e:
+            raise ToolError(f"待确认的参数已失效，请重新发起：{_validation_summary(e)}") from e
+        outcome = await self._run(spec, identity, parsed, rec)
         if outcome.status != "ok":
             raise ToolError(outcome.message or "执行失败")
         return {"approval_id": str(approval_id), "tool": spec.name, "result": outcome.data}

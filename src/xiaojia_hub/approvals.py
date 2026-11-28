@@ -70,7 +70,7 @@ class ApprovalStore:
             cur = await conn.execute(
                 "SELECT id, profile, tool, args, created_at, expires_at FROM approvals"
                 " WHERE member = %s AND status = 'pending' AND expires_at > now()"
-                " ORDER BY created_at DESC",
+                " ORDER BY created_at DESC LIMIT 50",
                 (member,),
             )
             return [PendingApproval(*row) for row in await cur.fetchall()]

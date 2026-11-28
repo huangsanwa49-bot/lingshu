@@ -1,6 +1,6 @@
 """权限引擎：输入（身份、工具、参数），输出（允许 / 拒绝 / 需确认）与原因。
 
-纯函数，不读数据库、不做 I/O。身份只来自 token 对应的 profile，
+纯函数，不读数据库、不做 I/O。身份只来自 token 或登录会话，
 从不信任参数里自报的成员或可信度（方案 3.2、7.2）。
 """
 
@@ -19,7 +19,7 @@ _READ_ACTIONS = frozenset({"read", "recall"})
 class Decision(StrEnum):
     ALLOW = "allow"
     DENY = "deny"
-    CONFIRM = "confirm"  # 语音等低于 L3 的入口发起 R3：生成待确认项，本人在手机上放行
+    CONFIRM = "confirm"  # R3：生成待确认项，本人在家庭 App 里放行
 
 
 @dataclass(frozen=True)
