@@ -50,14 +50,16 @@ class RecordingNotifier:
         self.sent.append((member, text))
 
 
-def make_executor(config: HubConfig) -> tuple[ToolExecutor, RecordingAudit, FakeApprovals, RecordingNotifier]:
+def make_executor(
+    config: HubConfig, *, notifier_factory: Any = None
+) -> tuple[ToolExecutor, RecordingAudit, FakeApprovals, RecordingNotifier]:
     audit, approvals, notifier = RecordingAudit(), FakeApprovals(), RecordingNotifier()
     executor = ToolExecutor(
         config=config,
         audit=audit,  # type: ignore[arg-type]
         ha=FakeHomeAssistant(),
         approvals=approvals,  # type: ignore[arg-type]
-        notifier=notifier,
+        notifier=notifier_factory or (lambda: notifier),
         registry=build_registry(),
         approval_ttl_seconds=lambda: 120,
         tool_timeout_seconds=lambda: 5,
@@ -123,3 +125,19 @@ async def test_l3_r3_uses_the_same_confirmation(config: HubConfig) -> None:
 
     result = await executor.confirm_approval(admin, approval_id, uuid.uuid4())
     assert result["tool"] == "ha.lock.unlock" and result["result"]["state"] == "unlocked"
+
+
+async def test_notifier_is_read_at_call_time(config: HubConfig) -> None:
+    """运行中换 hub.notifier 后，新的待确认通知要发给新对象。"""
+    first, second = RecordingNotifier(), RecordingNotifier()
+    current = [first]
+    executor, _, _, _ = make_executor(config, notifier_factory=lambda: current[0])
+    voice = resolve_identity(config, "admin-voice")
+    assert voice is not None
+
+    await executor.call(voice, "ha_lock_unlock", {"entity_id": "lock.front_door"})
+    assert first.sent
+
+    current[0] = second
+    await executor.call(voice, "ha_lock_unlock", {"entity_id": "lock.front_door"})
+    assert second.sent

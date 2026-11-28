@@ -64,7 +64,7 @@ class Hub:
             audit=self.audit,
             ha=ha,
             approvals=self.approvals,
-            notifier=self.notifier,
+            notifier=lambda: self.notifier,
             registry=self.registry,
             approval_ttl_seconds=lambda: self.approval_ttl_seconds,
             tool_timeout_seconds=lambda: self.tool_timeout_seconds,

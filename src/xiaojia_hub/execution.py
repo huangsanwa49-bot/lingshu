@@ -56,7 +56,7 @@ class ToolExecutor:
         audit: AuditLog,
         ha: HomeAssistant,
         approvals: ApprovalStore,
-        notifier: Notifier,
+        notifier: Callable[[], Notifier],
         registry: dict[str, ToolSpec],
         approval_ttl_seconds: Callable[[], int],
         tool_timeout_seconds: Callable[[], float],
@@ -65,7 +65,7 @@ class ToolExecutor:
         self._audit = audit
         self._ha = ha
         self._approvals = approvals
-        self._notifier = notifier
+        self._notifier = notifier  # 每次调用时取，运行中可以换通知方式
         self._registry = registry
         self._approval_ttl_seconds = approval_ttl_seconds
         self._tool_timeout_seconds = tool_timeout_seconds
@@ -128,7 +128,7 @@ class ToolExecutor:
             await self.write_audit(rec)
             assert identity.member is not None
             try:
-                await self._notifier.notify(
+                await self._notifier().notify(
                     identity.member,
                     f"灵枢系统收到一条需要你确认的操作：{spec.description}（{spec.name}）。"
                     f"{ttl // 60} 分钟内确认即可执行。待确认项：{approval_id}",
