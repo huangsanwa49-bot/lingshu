@@ -2,8 +2,8 @@
 
 给 Android 端的接口契约。覆盖登录、会话、播报、对话、通知，以及 R3 高风险操作的「待确认」流程。
 
-- 服务端代码：`src/xiaojia_hub/app_api.py`、`src/xiaojia_hub/admin_api.py`、`src/xiaojia_hub/gateway.py`
-- 待确认数据：`src/xiaojia_hub/approvals.py`
+- 服务端代码：`src/lingshu_hub/app_api.py`、`src/lingshu_hub/admin_api.py`、`src/lingshu_hub/gateway.py`
+- 待确认数据：`src/lingshu_hub/approvals.py`
 - 接口版本：`1`，见 `GET /v1/app/me` 的 `api_version`
 
 ## 1. 连接与配对
@@ -17,7 +17,7 @@
 
 配对：
 
-1. 在迷你主机上运行 `xiaojia-hub app-pin`，得到「公钥固定值」（`sha256/...`）和给人核对的短指纹。
+1. 在迷你主机上运行 `lingshu-hub app-pin`，得到「公钥固定值」（`sha256/...`）和给人核对的短指纹。
 2. App 首次连接时请求 `GET /healthz`，响应里的 `app_gateway.fingerprint` 应与上面的短指纹一致；不一致不要继续。
 3. 把 `sha256/...` 存进 App（Keystore 或等价的加密存储），之后只接受这把公钥。换证书后必须重新配对。
 
@@ -55,7 +55,7 @@
 
 ```json
 {
-  "token": "xjs_...",
+  "token": "lss_...",
   "expires_at": "2026-12-28T13:36:00+08:00",
   "member": "admin",
   "name": "你的名字",
@@ -64,8 +64,8 @@
 }
 ```
 
-- 之后所有请求带 `Authorization: Bearer xjs_...`。
-- 会话默认 30 天（服务端 `XIAOJIA_APP_SESSION_DAYS` 可调）；App 只存 token，不存密码和 TOTP 密钥。
+- 之后所有请求带 `Authorization: Bearer lss_...`。
+- 会话默认 30 天（服务端 `LINGSHU_APP_SESSION_DAYS` 可调）；App 只存 token，不存密码和 TOTP 密钥。
 - 手机入口只签发 `client=app` 的会话；`client=portal` 会被 403 拒绝。
 - 登录失败返回 401，提示不区分用户名、密码、动态口令；连续失败会锁定账号 15 分钟。
 - token 失效、被吊销或账号停用后，任何接口返回 401 `{"detail": "unauthorized"}`，App 应回登录页。
@@ -157,7 +157,7 @@
       "id": 41,
       "kind": "approval",
       "title": "有一项操作等你确认",
-      "body": "灵枢系统收到一条需要你确认的操作：打开门锁（高风险操作，需本人确认）。（ha.lock.unlock）。2 分钟内确认即可执行。待确认项：0b6f...",
+      "body": "lingshu收到一条需要你确认的操作：打开门锁（高风险操作，需本人确认）。（ha.lock.unlock）。2 分钟内确认即可执行。待确认项：0b6f...",
       "created_at": "2026-11-28T13:36:00+08:00",
       "read": false
     }
@@ -337,7 +337,7 @@ curl -sk -X POST "$BASE/v1/app/approvals/<approval_id>/confirm" \
 ## 8. 验收清单
 
 - [ ] 登录后 `/me` 的 `features` 含 `approvals`，`api_version` 为 1。
-- [ ] 证书指纹与 `xiaojia-hub app-pin` 一致；换证书后 App 拒绝连接，需重新配对。
+- [ ] 证书指纹与 `lingshu-hub app-pin` 一致；换证书后 App 拒绝连接，需重新配对。
 - [ ] L3 发起开锁：对话返回「等手机确认」，通知出现，App 列表能看到，确认前设备状态没变。
 - [ ] App 确认后返回 `state=unlocked`，列表项消失；再次确认同一 id 得到「已处理」。
 - [ ] 超过 2 分钟未确认：列表不再显示，直接确认返回「已过期」。
@@ -350,7 +350,7 @@ curl -sk -X POST "$BASE/v1/app/approvals/<approval_id>/confirm" \
 ## 9. 已知限制
 
 - Android App 的「待确认」页面还没实现；在它上线前，R3 操作会生成待确认项并推送通知，但 2 分钟后过期。
-- 待确认项有效期默认 120 秒（`XIAOJIA_APPROVAL_TTL_SECONDS`），没有「延长」接口。
+- 待确认项有效期默认 120 秒（`LINGSHU_APPROVAL_TTL_SECONDS`），没有「延长」接口。
 - 当前只有 `ha.lock.unlock`（开门）是 R3 + `confirm: true`；`ha.lock.lock`（锁门）是 R1，家庭成员直接执行，不要求手机确认。
 - 通知与待确认项目前都没有清理/归档策略，长期运行需要服务端补保留期。
 - 对话历史完全由客户端保存；服务端不存、也不校验历史是否被改写。

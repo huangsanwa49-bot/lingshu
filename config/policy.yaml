@@ -1,4 +1,4 @@
-# 灵枢系统 Hub 权限配置（方案附录 B）。Hub 与 xiaojia-guard 读同一份。
+# lingshu Hub 权限配置（方案附录 B）。Hub 与 lingshu-guard 读同一份。
 # token 本身不写在这里：token 只以哈希存于 Hub 数据库，映射到下面 profiles 中的某个 profile。
 
 members:

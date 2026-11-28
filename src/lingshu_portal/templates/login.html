@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}登录{% endblock %}
+{% block main_class %}auth{% endblock %}
+{% block content %}
+<section class="auth-brand" aria-hidden="true">
+  <div class="auth-logo">{{ icon('home') }}</div>
+  <h2>lingshu</h2>
+  <p>lingshu的家庭工具网关 · 运维台</p>
+  <ul>
+    <li>{{ icon('server') }} 服务在线状态，一眼看全</li>
+    <li>{{ icon('audit') }} 每一次工具调用都有审计</li>
+    <li>{{ icon('key') }} 成员账号与 token 集中管理</li>
+  </ul>
+</section>
+<section class="auth-panel">
+  <form method="post" action="/login" class="auth-form" autocomplete="on">
+    <h1>管理员登录</h1>
+    <p class="muted">动态口令由手机上的验证器 App 离线生成，不发短信、不需要联网。</p>
+    {% if error %}<p class="flash bad" role="alert">{{ icon('alert') }} {{ error }}</p>{% endif %}
+    <label>用户名
+      <input name="username" value="{{ username }}" required autocomplete="username" autofocus maxlength="64">
+    </label>
+    <label>密码
+      <input name="password" type="password" required autocomplete="current-password" maxlength="256">
+    </label>
+    <label>动态口令（6 位）
+      <input name="totp" class="otp" inputmode="numeric" pattern="[0-9 ]{6,7}" required autocomplete="one-time-code" maxlength="7" placeholder="••••••">
+    </label>
+    <button type="submit" class="primary wide">登录 {{ icon('arrow') }}</button>
+    <p class="muted small">同一个口令只能用一次；连续失败 5 次账号会锁定 15 分钟。</p>
+  </form>
+</section>
+{% endblock %}

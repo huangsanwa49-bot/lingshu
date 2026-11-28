@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from xiaojia_hub.config import HubConfig
-from xiaojia_hub.errors import ToolError
-from xiaojia_hub.execution import ToolExecutor
-from xiaojia_hub.ha import FakeHomeAssistant
-from xiaojia_hub.policy import resolve_identity
-from xiaojia_hub.tools import build_registry
+from lingshu_hub.config import HubConfig
+from lingshu_hub.errors import ToolError
+from lingshu_hub.execution import ToolExecutor
+from lingshu_hub.ha import FakeHomeAssistant
+from lingshu_hub.policy import resolve_identity
+from lingshu_hub.tools import build_registry
 
 
 class RecordingAudit:

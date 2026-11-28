@@ -1,7 +1,7 @@
 [project]
-name = "xiaojia-hub"
+name = "lingshu-hub"
 version = "0.1.0"
-description = "灵枢系统：家庭工具网关——token 识别成员与可信度、权限引擎、只追加审计、MCP 工具"
+description = "lingshu：家庭工具网关——token 识别成员与可信度、权限引擎、只追加审计、MCP 工具"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "cryptography>=46,<60",
@@ -21,8 +21,8 @@ dependencies = [
 ]
 
 [project.scripts]
-xiaojia-hub = "xiaojia_hub.cli:main"
-xiaojia-portal = "xiaojia_portal.cli:main"
+lingshu-hub = "lingshu_hub.cli:main"
+lingshu-portal = "lingshu_portal.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.21,<0.12.0"]
@@ -30,7 +30,7 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 # 同一个仓库、同一个镜像里两个应用包（Hub、运维门户）与一个共用包
-module-name = ["xiaojia_common", "xiaojia_hub", "xiaojia_portal"]
+module-name = ["lingshu_common", "lingshu_hub", "lingshu_portal"]
 
 [dependency-groups]
 dev = [

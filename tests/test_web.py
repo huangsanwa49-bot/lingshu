@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from starlette.responses import PlainTextResponse
 from starlette.testclient import TestClient
 
-from xiaojia_hub import app as hub_app
-from xiaojia_hub.policy import Identity
-from xiaojia_hub.web import bearer
+from lingshu_hub import app as hub_app
+from lingshu_hub.policy import Identity
+from lingshu_hub.web import bearer
 
 
 def test_bearer_parsing() -> None:

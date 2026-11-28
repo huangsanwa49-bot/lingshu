@@ -9,7 +9,7 @@ import httpx
 import pytest
 from cryptography import x509
 
-from xiaojia_hub.gateway import AppGateway, fingerprint_of, generate_cert, pin_of, spki_sha256
+from lingshu_hub.gateway import AppGateway, fingerprint_of, generate_cert, pin_of, spki_sha256
 
 from .conftest import Accounts
 

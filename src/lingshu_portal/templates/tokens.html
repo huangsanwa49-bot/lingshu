@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Profile token{% endblock %}
+{% block page_title %}Profile token{% endblock %}
+{% block page_sub %}每个 Hermes profile 用一个 token 调lingshu。库里只存哈希，明文只在签发时显示一次。{% endblock %}
+{% block content %}
+<form method="post" action="/tokens" class="card inline-form">
+  <h2>{{ icon('plus') }} 签发新 token</h2>
+  <label>Profile
+    <select name="profile">
+      {% for name, p in profiles.items() %}
+      <option value="{{ name }}">{{ name }}（{{ p.member or p.system_role }}{% if p.trust %} · {{ p.trust }}{% endif %}）</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="grow">备注 <input name="note" maxlength="200" placeholder="例如：迷你主机 Hermes admin"></label>
+  <button type="submit" class="primary">签发</button>
+</form>
+
+{% if not tokens %}
+  <div class="card empty">{{ icon('key') }}<p>还没有签发过 token。</p></div>
+{% else %}
+<div class="table-card">
+<table class="grid">
+  <thead><tr><th class="num">ID</th><th>Profile</th><th>前缀</th><th>备注</th><th>签发时间</th><th>状态</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tokens %}
+    <tr class="{{ 'dim' if t.revoked_at else '' }}">
+      <td class="num">{{ t.id }}</td>
+      <td><span class="tag">{{ t.profile }}</span></td>
+      <td class="mono">{{ t.prefix }}…</td>
+      <td>{{ t.note or '' }}</td>
+      <td class="nowrap">{{ t.created_at | localtime('%Y-%m-%d %H:%M') }}</td>
+      <td>{% if t.revoked_at %}<span class="pill neutral">– 已吊销 {{ t.revoked_at | localtime('%m-%d %H:%M') }}</span>
+          {% else %}<span class="pill good"><span aria-hidden="true">✓</span> 有效</span>{% endif %}</td>
+      <td class="right">{% if not t.revoked_at %}
+        <form method="post" action="/tokens/{{ t.id }}/revoke" data-confirm="吊销 token #{{ t.id }}（{{ t.profile }}）？使用它的 Hermes profile 会立即无法调用lingshu。">
+          <button type="submit" class="danger">吊销</button>
+        </form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

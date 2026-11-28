@@ -7,9 +7,9 @@ import uuid
 import psycopg
 import pytest
 
-from xiaojia_hub.audit import AuditLog, AuditRecord
-from xiaojia_hub.db import open_pool
-from xiaojia_hub.tokens import TokenStore, hash_token
+from lingshu_hub.audit import AuditLog, AuditRecord
+from lingshu_hub.db import open_pool
+from lingshu_hub.tokens import TokenStore, hash_token
 
 pytestmark = pytest.mark.db
 
@@ -77,7 +77,7 @@ def test_trigger_blocks_even_owner(pg: dict[str, str]) -> None:
 
 
 def test_migrate_is_idempotent(pg: dict[str, str]) -> None:
-    from xiaojia_hub.db import migrate
+    from lingshu_hub.db import migrate
 
     from .conftest import APP_DB_PASSWORD
 

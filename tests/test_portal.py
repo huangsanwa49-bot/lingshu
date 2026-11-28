@@ -12,10 +12,10 @@ import httpx
 import psycopg
 import pytest
 
-from xiaojia_portal.app import COOKIE, create_app
-from xiaojia_portal.charts import hourly_bars, nice_max
-from xiaojia_portal.loki import LokiError, build_query, logql_string
-from xiaojia_portal.settings import PortalSettings
+from lingshu_portal.app import COOKIE, create_app
+from lingshu_portal.charts import hourly_bars, nice_max
+from lingshu_portal.loki import LokiError, build_query, logql_string
+from lingshu_portal.settings import PortalSettings
 
 from .conftest import Accounts, clear_accounts, running
 
@@ -64,7 +64,7 @@ def _loki_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"status": "success", "data": ["hub", "portal"]})
     if request.url.path == "/loki/api/v1/query_range":
         ts = str(int(datetime(2026, 11, 25, 4, tzinfo=UTC).timestamp() * 1e9))
-        stream = {"stream": {"container": "hub"}, "values": [[ts, "INFO xiaojia.audit <script>x</script>"]]}
+        stream = {"stream": {"container": "hub"}, "values": [[ts, "INFO lingshu.audit <script>x</script>"]]}
         return httpx.Response(200, json={"status": "success", "data": {"resultType": "streams", "result": [stream]}})
     return httpx.Response(404)
 
@@ -142,7 +142,7 @@ async def test_admin_login_sets_strict_cookie(portal: dict) -> None:
     r = await login(portal)
     assert r.status_code == 303 and r.headers["location"] == "/"
     cookie = r.headers["set-cookie"]
-    assert f"{COOKIE}=xjs_" in cookie and "HttpOnly" in cookie and "SameSite=strict" in cookie
+    assert f"{COOKIE}=lss_" in cookie and "HttpOnly" in cookie and "SameSite=strict" in cookie
     assert "Secure" not in cookie  # http 访问时不加，否则浏览器不回传
     r = await portal["client"].get("/")
     assert r.status_code == 200 and "总览" in r.text and "你的名字" in r.text
@@ -150,7 +150,7 @@ async def test_admin_login_sets_strict_cookie(portal: dict) -> None:
 
 async def test_forged_cookie_rejected(portal: dict) -> None:
     c = portal["client"]
-    c.cookies.set(COOKIE, "xjs_forged")
+    c.cookies.set(COOKIE, "lss_forged")
     assert (await c.get("/")).status_code == 303
     # 家庭 App 的会话不能当门户会话用
     app_login = await portal["hub"]["client"].post(
@@ -252,7 +252,7 @@ async def test_issue_and_revoke_token_through_portal(portal: dict) -> None:
     c, hub_client = portal["client"], portal["hub"]["client"]
     r = await c.post("/tokens", data={"profile": "household", "note": "客厅音箱"}, headers=ORIGIN)
     assert r.status_code == 200 and "只显示这一次" in r.text
-    token = re.search(r"XIAOJIA_HUB_TOKEN=(xjh_[A-Za-z0-9_-]+)", r.text).group(1)  # type: ignore[union-attr]
+    token = re.search(r"LINGSHU_HUB_TOKEN=(lsh_[A-Za-z0-9_-]+)", r.text).group(1)  # type: ignore[union-attr]
     who = await hub_client.get("/v1/whoami", headers={"Authorization": f"Bearer {token}"})
     assert who.json()["profile"] == "household"
 
@@ -271,7 +271,7 @@ async def test_members_page_and_account_lifecycle(portal: dict, pg: dict[str, st
     await login(portal)
     c = portal["client"]
     page = (await c.get("/members")).text
-    for text in ("灵枢系统", "宝宝名字", "监护对象", "admin-voice", "婴儿房终端", "新建账号", "运维门户"):
+    for text in ("lingshu", "宝宝名字", "监护对象", "admin-voice", "婴儿房终端", "新建账号", "运维门户"):
         assert text in page, text
 
     r = await c.post("/members/accounts", data={"member": "spouse", "username": "mom", "password": "mom-password-1"}, headers=ORIGIN)

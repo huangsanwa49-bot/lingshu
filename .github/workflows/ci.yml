@@ -44,7 +44,7 @@ jobs:
         run: docker info
       - name: 跑测试（数据库用例必须真跑）
         env:
-          XIAOJIA_REQUIRE_DB: "1"
+          LINGSHU_REQUIRE_DB: "1"
         run: uv run pytest -q --durations=10 --junitxml=pytest.xml
       - name: 失败摘要（写成注解，便于公开仓库查看）
         if: failure()

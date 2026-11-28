@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from xiaojia_hub.config import HubConfig, Policy, load_config, load_yaml
+from lingshu_hub.config import HubConfig, Policy, load_config, load_yaml
 
 from .conftest import BODIES_FILE, POLICY_FILE
 
@@ -58,8 +58,8 @@ def test_real_bodies_file_parses() -> None:
 
 
 def test_every_registered_tool_has_policy_rule(config: HubConfig) -> None:
-    from xiaojia_hub.policy import match_tool
-    from xiaojia_hub.tools import TOOLS
+    from lingshu_hub.policy import match_tool
+    from lingshu_hub.tools import TOOLS
 
     missing = [t.name for t in TOOLS if match_tool(config, t.name) is None]
     assert missing == []

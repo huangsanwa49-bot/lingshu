@@ -1,4 +1,4 @@
-# 运维门户「服务状态」探测的服务。门户在 Docker 网络 xiaojia-hub 与 hub-db 上，
+# 运维门户「服务状态」探测的服务。门户在 Docker 网络 lingshu-hub 与 hub-db 上，
 # 同一 compose 里的服务用服务名访问；宿主机与笔记本上的服务用局域网地址（部署时填，改完重启门户即可）。
 # kind: http（GET url，状态码在 expect 里算在线）或 tcp（端口能连上算在线）
 # enabled: false 表示尚未部署，页面显示“未启用”。

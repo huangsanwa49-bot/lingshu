@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}日志{% endblock %}
+{% block page_title %}日志{% endblock %}
+{% block page_sub %}从 Loki 查询各容器日志{% endblock %}
+{% block content %}
+{% if not configured %}
+  <section class="card empty left">
+    {{ icon('terminal') }}
+    <h2>还没有配置 Loki</h2>
+    <p>部署 Loki 与日志采集端（阶段 1，附录 A）后，在门户的环境变量里设置
+      <span class="mono">LINGSHU_PORTAL_LOKI_URL</span>（如 <span class="mono">http://loki:3100</span>），
+      按需设置 <span class="mono">LINGSHU_PORTAL_LOKI_SERVICE_LABEL</span>（区分服务的标签名，默认 <span class="mono">container</span>）。</p>
+    <p class="muted">在此之前，lingshu的工具调用、登录与管理操作都可以在 <a href="/audit">审计</a> 页查到。</p>
+  </section>
+{% else %}
+<form method="get" action="/logs" class="card filters">
+  <input type="hidden" name="run" value="1">
+  <label>服务（{{ label }}）
+    <select name="service"><option value="">全部</option>
+      {% for s in services %}<option {% if q.service == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>时间
+    <select name="range">
+      {% for key in ranges %}<option value="{{ key }}" {% if (q.range or '1h') == key %}selected{% endif %}>近 {{ {'15m': '15 分钟', '1h': '1 小时', '6h': '6 小时', '24h': '24 小时', '7d': '7 天'}[key] }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>级别
+    <select name="level"><option value="">全部</option>
+      {% for lv in ['ERROR', 'WARNING', 'INFO'] %}<option {% if q.level == lv %}selected{% endif %}>{{ lv }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="grow">包含文字 <input name="contains" value="{{ q.contains or '' }}" maxlength="200" placeholder="lingshu.audit"></label>
+  <label>条数 <input name="limit" type="number" min="10" max="1000" value="{{ q.limit or 200 }}"></label>
+  <div class="filter-actions"><button type="submit" class="primary">{{ icon('filter') }} 查询</button></div>
+</form>
+{% if error %}<p class="flash bad" role="alert">{{ icon('alert') }} {{ error }}</p>{% endif %}
+{% if logql %}<p class="muted small">LogQL：<span class="mono">{{ logql }}</span></p>{% endif %}
+{% if lines is defined %}
+  {% if not lines %}<div class="card empty"><p>没有日志。</p></div>{% else %}
+  <div class="console">
+    {% for l in lines %}
+    <div class="console-line"><span class="c-ts">{{ l.ts | localtime }}</span><span class="c-svc">{{ l.labels.get(label, '') }}</span><span class="c-msg">{{ l.line }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

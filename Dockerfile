@@ -1,4 +1,4 @@
-# 灵枢系统 Hub。镜像固定版本，不用 latest（方案 7.4、7.5）。
+# lingshu Hub。镜像固定版本，不用 latest（方案 7.4、7.5）。
 FROM ghcr.io/astral-sh/uv:0.11.21 AS uv
 
 FROM python:3.12.16-slim-bookworm AS build
@@ -21,4 +21,4 @@ USER hub
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4).status == 200 else 1)"
-CMD ["xiaojia-hub", "serve"]
+CMD ["lingshu-hub", "serve"]

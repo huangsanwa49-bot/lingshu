@@ -32,7 +32,7 @@ async def test_app_api_rejects_other_credentials(accounts: Accounts) -> None:
     c = accounts.client
     for headers in (
         {},
-        {"Authorization": "Bearer xjs_forged"},
+        {"Authorization": "Bearer lss_forged"},
         {"Authorization": f"Bearer {accounts.env['tokens']['admin']}"},  # profile token
         await accounts.session("dad", client="portal"),  # 门户会话
     ):
@@ -64,7 +64,7 @@ async def test_chat_mock_and_audit_without_content(accounts: Accounts, pg: dict[
     r = await accounts.client.post(
         "/v1/app/chat", headers=h, json={"conversation_id": conv, "messages": [{"role": "user", "content": "你好"}]}
     )
-    assert "配偶名字" in r.json()["reply"] and "我是笨笨同学" in r.json()["reply"]
+    assert "配偶名字" in r.json()["reply"] and "我是benbentongxue" in r.json()["reply"]
     with psycopg.connect(pg["owner_url"]) as conn:
         rows = conn.execute("SELECT member, detail::text FROM audit_log WHERE event = 'chat' ORDER BY id DESC LIMIT 2").fetchall()
         dump = str(conn.execute("SELECT array_agg(row_to_json(a)::text) FROM audit_log a").fetchone())
@@ -120,7 +120,7 @@ async def test_notifications_are_per_member_and_long_poll(accounts: Accounts) ->
 
 async def test_voice_r3_pending_lands_in_app_inbox(accounts: Accounts) -> None:
     """语音发起的 R3 待确认项，通过收件箱推到本人 App。"""
-    from xiaojia_hub.notifications import InboxNotifier
+    from lingshu_hub.notifications import InboxNotifier
 
     hub = accounts.hub
     hub.notifier = InboxNotifier(hub.notifications)

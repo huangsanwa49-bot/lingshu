@@ -1,10 +1,10 @@
-# 灵枢系统 Hub（家庭工具网关）v0
+# lingshu Hub（家庭工具网关）v0
 
 [![CI](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml/badge.svg)](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml)
 
-“灵枢系统”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `xiaojia-hub` / `xiaojia_hub`（共用包为 `xiaojia_common`），Hermes 配置里的 `mcp_servers.xiaojia` 不用改。
+“lingshu”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `lingshu-hub` / `lingshu_hub`（共用包为 `lingshu_common`），Hermes 配置里的 `mcp_servers.lingshu` 不用改。
 
-依据 `../灵枢系统实施方案.md` v1.8 与 `../Hub交接文档.md`，实现阶段 2 的第 1～5 步：
+依据 `../lingshu实施方案.md` v1.8 与 `../Hub交接文档.md`，实现阶段 2 的第 1～5 步：
 
 | 步骤 | 内容 | 代码 |
 |---|---|---|
@@ -14,7 +14,7 @@
 | 4 权限 | 纯函数判定 人 × 身体 × 工具 × 风险等级，结果为允许 / 拒绝 / 需确认 | `policy.py` |
 | 5 MCP | Streamable HTTP，`/mcp`，`Authorization: Bearer <token>`；假工具 `demo.echo` 与 HA 的灯、传感器、门锁 | `app.py`、`tools.py`、`ha.py` |
 
-代码已超出第 5 步：成员账号与登录、家庭 App 接口（`/v1/app`）、运维门户（`xiaojia_portal`）也在同一仓库实现；阶段评审与遗留风险见 `HUB_REVIEW.md`，入口见下一节。
+代码已超出第 5 步：成员账号与登录、家庭 App 接口（`/v1/app`）、运维门户（`lingshu_portal`）也在同一仓库实现；阶段评审与遗留风险见 `HUB_REVIEW.md`，入口见下一节。
 
 另外实现了 R3 的待确认流程（方案 3.2）：L2 本人调 R3 工具时 Hub 不执行，生成 2 分钟有效的待确认项并通知本人；L3 本人直接调带 `confirm: true` 的 R3 工具（开锁、系统配置）也走同一流程，不再依赖对话层做二次确认。本人在家庭 App 的「待确认」列表里确认，Hub 以 L3 身份重新判定后执行；确认入口只在 App 登录会话里，profile token（含 Hermes）不能代确认。通知写进成员收件箱，由 App 取走播报。
 
@@ -29,7 +29,7 @@
         允许   → 审计 started（写不进去就不执行）→ 执行 → 审计 tool_result
 ```
 
-审计同时写成 JSON 日志行（logger `xiaojia.audit`），由容器日志进 Loki。
+审计同时写成 JSON 日志行（logger `lingshu.audit`），由容器日志进 Loki。
 
 ## 入口与命名
 
@@ -37,20 +37,20 @@
 
 | 入口 | 地址 / 命令 | 给谁用 | 鉴权 |
 |---|---|---|---|
-| MCP | `http://hub:8080/mcp`（仅 Docker 内部网络） | Hermes 等模型客户端 | profile token（`xjh_`） |
-| 管理 API | `/v1/admin/*` | 运维门户，或脚本 | 管理员的门户登录会话（`xjs_`） |
-| 家庭 App API | `/v1/app/*` | Android App，经 8443 HTTPS | App 登录会话（`xjs_`） |
+| MCP | `http://hub:8080/mcp`（仅 Docker 内部网络） | Hermes 等模型客户端 | profile token（`lsh_`） |
+| 管理 API | `/v1/admin/*` | 运维门户，或脚本 | 管理员的门户登录会话（`lss_`） |
+| 家庭 App API | `/v1/app/*` | Android App，经 8443 HTTPS | App 登录会话（`lss_`） |
 | 运维门户 | `http://127.0.0.1:8090`（经 Tailscale serve） | 管理员浏览器 | 账号密码 + 动态口令 |
-| 命令行 | `xiaojia-hub …`、`xiaojia-portal …` | 部署与应急 | 数据库账号 |
+| 命令行 | `lingshu-hub …`、`lingshu-portal …` | 部署与应急 | 数据库账号 |
 | 数据库迁移 | `docker compose run hub-migrate` | 部署 | 属主账号（只在迁移时） |
 
-命名对照：产品名「灵枢系统」；代码 `xiaojia_hub`（Hub）与 `xiaojia_portal`（门户）；容器、网络、compose 项目 `xiaojia-hub`；profile token 前缀 `xjh_`，登录会话前缀 `xjs_`；App 入口证书 CN 为 `xiaojia-lingshu`。工具名在权限配置里是点分（`ha.light.turn_on`），MCP 上是下划线（`ha_light_turn_on`），Hermes 里还会再加 MCP 服务前缀。
+命名对照：产品名「lingshu」；代码 `lingshu_hub`（Hub）与 `lingshu_portal`（门户）；容器、网络、compose 项目 `lingshu-hub`；profile token 前缀 `lsh_`，登录会话前缀 `lss_`；App 入口证书 CN 为 `lingshu-hub`。工具名在权限配置里是点分（`ha.light.turn_on`），MCP 上是下划线（`ha_light_turn_on`），Hermes 里还会再加 MCP 服务前缀。
 
 ## 代码结构
 
 ```text
-src/xiaojia_common/   Hub 与门户共用：YAML 读取、事件循环、设置基类
-src/xiaojia_hub/      Hub（家庭工具网关）
+src/lingshu_common/   Hub 与门户共用：YAML 读取、事件循环、设置基类
+src/lingshu_hub/      Hub（家庭工具网关）
   core.py             组合根：装配依赖，身份识别
   execution.py        工具执行流程（权限判定 → 审计 → 执行）
   approvals.py        高风险操作的待确认项
@@ -60,10 +60,10 @@ src/xiaojia_hub/      Hub（家庭工具网关）
   admin_api.py        /v1/admin 接口
   app_api.py          /v1/app 接口
   app.py              FastAPI 应用与 MCP 入口
-src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、服务探测
+src/lingshu_portal/   运维门户（独立容器）：页面、审计查询、服务探测
 ```
 
-门户不导入 Hub 包；两边只通过 `xiaojia_common` 和 HTTP 接口往来。新增业务逻辑放进对应模块，不要把 `Hub` 再堆大。
+门户不导入 Hub 包；两边只通过 `lingshu_common` 和 HTTP 接口往来。新增业务逻辑放进对应模块，不要把 `Hub` 再堆大。
 
 ## 文档
 
@@ -72,7 +72,7 @@ src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、�
 
 ## 工具名
 
-权限配置用点分名（`ha.light.turn_on`），MCP 上暴露为下划线名（`ha_light_turn_on`），因为部分模型接口的函数名不允许点号。Hermes 里看到的名字还会再带 MCP 服务前缀，写 xiaojia-guard 时要做这层映射。`tools/list` 只返回该 token 可能用得上的工具。
+权限配置用点分名（`ha.light.turn_on`），MCP 上暴露为下划线名（`ha_light_turn_on`），因为部分模型接口的函数名不允许点号。Hermes 里看到的名字还会再带 MCP 服务前缀，写 lingshu-guard 时要做这层映射。`tools/list` 只返回该 token 可能用得上的工具。
 
 ## 开发
 
@@ -82,10 +82,10 @@ src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、�
 uv sync
 uv run ruff check src tests
 uv run pytest          # 没有 Docker 时数据库相关测试会跳过
-uv run xiaojia-hub check-config
+uv run lingshu-hub check-config
 ```
 
-CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通过 `XIAOJIA_REQUIRE_DB=1` 强制真跑，Docker 起不来就直接失败，不再静默跳过。
+CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通过 `LINGSHU_REQUIRE_DB=1` 强制真跑，Docker 起不来就直接失败，不再静默跳过。
 
 ## 部署（迷你主机）
 
@@ -93,12 +93,12 @@ CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通
 cp .env.example .env && chmod 600 .env   # 填两个数据库口令；HA 地址与长期令牌可后填
 docker compose build
 docker compose up -d                     # 先跑 hub-migrate，成功后启动 hub
-docker compose run --rm hub xiaojia-hub token create admin --note "Hermes admin profile"
+docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin profile"
 ```
 
-明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`XIAOJIA_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
+明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
 
-网络：PostgreSQL 只在内部网络 `hub-db`；Hub 在 `xiaojia-hub` 网络上，Hermes 容器加入该网络后用 `http://hub:8080/mcp` 访问。compose 不映射 Hub 端口。
+网络：PostgreSQL 只在内部网络 `hub-db`；Hub 在 `lingshu-hub` 网络上，Hermes 容器加入该网络后用 `http://hub:8080/mcp` 访问。compose 不映射 Hub 端口。
 
 ## 与方案的差异
 
@@ -109,7 +109,7 @@ docker compose run --rm hub xiaojia-hub token create admin --note "Hermes admin 
 
 ## 未做（后续步骤）
 
-- 第 6 步起：飞书通知、xiaojia-guard 插件、Hermes 接入。
+- 第 6 步起：飞书通知、lingshu-guard 插件、Hermes 接入。
 - `child.*`、`family.*`、`memory.*`、`notify` 工具（第 7 步，需要 Hindsight）。权限规则已在配置里，未实现的工具调用会返回“工具不存在”。
 - 语音桥、事件预筛、MQTT。
 - Android App 的「待确认」页面：接口契约见 [`docs/app-api.md`](docs/app-api.md)；App 更新前 R3 操作只能收到通知，无法在手机上放行。

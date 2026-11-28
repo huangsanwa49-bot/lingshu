@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from xiaojia_hub.config import HubConfig
-from xiaojia_hub.policy import Decision, Identity, evaluate, match_tool, resolve_identity
+from lingshu_hub.config import HubConfig
+from lingshu_hub.policy import Decision, Identity, evaluate, match_tool, resolve_identity
 
 
 def ident(config: HubConfig, profile: str) -> Identity:

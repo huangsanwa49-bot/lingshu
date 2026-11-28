@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from xiaojia_hub.app_api import brief
-from xiaojia_hub.policy import Identity
+from lingshu_hub.app_api import brief
+from lingshu_hub.policy import Identity
 
 
 @pytest.mark.asyncio

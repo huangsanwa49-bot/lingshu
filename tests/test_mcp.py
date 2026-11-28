@@ -1,4 +1,4 @@
-"""阶段 2 第 1～5 步的验收：用 token 直接调 Hub（不经 Hermes / xiaojia-guard）。"""
+"""阶段 2 第 1～5 步的验收：用 token 直接调 Hub（不经 Hermes / lingshu-guard）。"""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ async def test_tokens_map_to_member_and_trust(hub_app: dict, profile: str, membe
 
 async def test_missing_or_bad_token_rejected_and_audited(hub_app: dict, pg: dict[str, str]) -> None:
     last = max_audit_id(pg)
-    for token in (None, "xjh_forged", "garbage"):
+    for token in (None, "lsh_forged", "garbage"):
         r = await rpc(hub_app["client"], token, "tools/list")
         assert r.status_code == 401
     r = await hub_app["client"].get("/v1/whoami")

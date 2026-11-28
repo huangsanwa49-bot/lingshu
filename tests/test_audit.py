@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from xiaojia_hub.audit import AuditRecord, args_digest, should_redact
+from lingshu_hub.audit import AuditRecord, args_digest, should_redact
 
 
 def test_r2_args_only_hashed() -> None:

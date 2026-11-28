@@ -9,7 +9,7 @@ import psycopg
 import pytest
 from cryptography.exceptions import InvalidTag
 
-from xiaojia_hub.accounts import (
+from lingshu_hub.accounts import (
     SecretBox,
     hash_password,
     provisioning_uri,
@@ -38,7 +38,7 @@ def test_totp_rfc6238_vector() -> None:
 
 
 def test_totp_issuer_uses_product_name() -> None:
-    assert "issuer=%E7%81%B5%E6%9E%A2%E7%B3%BB%E7%BB%9F" in provisioning_uri("admin", "JBSWY3DPEHPK3PXP")
+    assert "issuer=lingshu" in provisioning_uri("admin", "JBSWY3DPEHPK3PXP")
 
 
 def test_totp_window_and_replay() -> None:
@@ -70,7 +70,7 @@ async def test_portal_login_and_whoami(accounts: Accounts) -> None:
     r = await accounts.login("dad")
     assert r.status_code == 200
     body = r.json()
-    assert body["member"] == "admin" and body["role"] == "admin" and body["token"].startswith("xjs_")
+    assert body["member"] == "admin" and body["role"] == "admin" and body["token"].startswith("lss_")
     who = await accounts.client.get("/v1/whoami", headers={"Authorization": f"Bearer {body['token']}"})
     assert who.status_code == 200
     w = who.json()

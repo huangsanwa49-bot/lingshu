@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from xiaojia_hub.config import HubConfig, load_config
+from lingshu_hub.config import HubConfig, load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_FILE = ROOT / "config" / "policy.yaml"
@@ -40,27 +40,27 @@ def pg() -> Iterator[dict[str, str]]:
     try:
         from testcontainers.community.postgres import PostgresContainer
     except ImportError:  # pragma: no cover
-        if os.environ.get("XIAOJIA_REQUIRE_DB"):
+        if os.environ.get("LINGSHU_REQUIRE_DB"):
             raise
         pytest.skip("未安装 testcontainers")
     try:
         container = PostgresContainer(
-            PG_IMAGE, username="xiaojia_owner", password="test-owner-password", dbname="xiaojia", driver=None
+            PG_IMAGE, username="lingshu_owner", password="test-owner-password", dbname="lingshu", driver=None
         )
         container.start()
     except Exception as e:  # Docker 未运行
         # CI 里要求数据库用例真跑；启动不了就失败，不要静默跳过
-        if os.environ.get("XIAOJIA_REQUIRE_DB"):
+        if os.environ.get("LINGSHU_REQUIRE_DB"):
             raise
         pytest.skip(f"无法启动 PostgreSQL 容器：{e}")
     try:
-        from xiaojia_hub.db import migrate
+        from lingshu_hub.db import migrate
 
         owner_url = container.get_connection_url()
         migrate(owner_url, APP_DB_PASSWORD, PORTAL_DB_PASSWORD)
         host, port = container.get_container_host_ip(), container.get_exposed_port(5432)
-        app_url = f"postgresql://xiaojia_app:{APP_DB_PASSWORD}@{host}:{port}/xiaojia"
-        portal_url = f"postgresql://xiaojia_portal_ro:{PORTAL_DB_PASSWORD}@{host}:{port}/xiaojia"
+        app_url = f"postgresql://lingshu_app:{APP_DB_PASSWORD}@{host}:{port}/lingshu"
+        portal_url = f"postgresql://lingshu_portal_ro:{PORTAL_DB_PASSWORD}@{host}:{port}/lingshu"
         yield {"owner_url": owner_url, "app_url": app_url, "portal_url": portal_url}
     finally:
         container.stop()
@@ -79,9 +79,9 @@ async def hub_app(pg: dict[str, str]) -> AsyncIterator[dict]:
     """完整的 Hub 应用（假 HA），经 ASGI 直接调用；每个 profile 发一个新 token。"""
     import httpx
 
-    from xiaojia_hub.app import create_app
-    from xiaojia_hub.ha import FakeHomeAssistant
-    from xiaojia_hub.settings import Settings
+    from lingshu_hub.app import create_app
+    from lingshu_hub.ha import FakeHomeAssistant
+    from lingshu_hub.settings import Settings
 
     settings = Settings(
         database_url=pg["app_url"], policy_file=POLICY_FILE, bodies_file=BODIES_FILE, secret_key=TEST_SECRET_KEY  # type: ignore[arg-type]
@@ -141,7 +141,7 @@ class Accounts:
         return new.totp_secret
 
     def code(self, username: str) -> str:
-        from xiaojia_hub.accounts import TOTP_PERIOD, totp_at
+        from lingshu_hub.accounts import TOTP_PERIOD, totp_at
 
         self.t += TOTP_PERIOD
         return totp_at(self.secrets[username], int(self.t // TOTP_PERIOD))

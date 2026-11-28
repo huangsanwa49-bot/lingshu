@@ -11,9 +11,9 @@ import uvicorn
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
-from xiaojia_hub.app import create_app
-from xiaojia_hub.ha import FakeHomeAssistant
-from xiaojia_hub.settings import Settings
+from lingshu_hub.app import create_app
+from lingshu_hub.ha import FakeHomeAssistant
+from lingshu_hub.settings import Settings
 
 from .conftest import BODIES_FILE, POLICY_FILE
 
