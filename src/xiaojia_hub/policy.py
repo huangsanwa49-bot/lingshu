@@ -137,19 +137,25 @@ def evaluate(config: HubConfig, identity: Identity, tool: str, args: dict[str, A
             return _deny("只能操作本人的数据", tp)
 
     assert identity.trust is not None
+
+    # 目前 Hub 无法验证 Hermes/Feishu 的独立审批凭据。L3 token 本身
+    # 不能证明用户点击过审批；approval.confirm 也不能自我证明其授权。
+    if tool == APPROVAL_TOOL:
+        return _deny("Hub 尚无可验证的独立审批凭据，拒绝放行 R3", tp)
+
     required = config.policy.trust_requirements[tp.risk]
     if _level(identity.trust) < _level(required):
         if (
             tp.risk == "R3"
-            and tool != APPROVAL_TOOL
+            and tp.confirm
             and identity.is_person
             and _level(identity.trust) >= 2
         ):
-            return Verdict(Decision.CONFIRM, f"{tp.risk} 需本人在手机上确认", tp.risk, tp)
+            return Verdict(Decision.CONFIRM, f"{tp.risk} 已登记待确认；Hub 尚不能验证审批，暂不执行", tp.risk, tp)
         return _deny(f"{tp.risk} 需要可信度 {required}，当前 {identity.trust}", tp)
 
     if tp.risk == "R3" and tp.confirm:
-        return Verdict(Decision.ALLOW, "L3 本人；确认由对话层审批完成", tp.risk, tp)
+        return _deny("Hub 尚无可验证的独立审批凭据，拒绝执行 R3", tp)
     return Verdict(Decision.ALLOW, "符合权限", tp.risk, tp)
 
 

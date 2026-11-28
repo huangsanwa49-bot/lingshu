@@ -12,7 +12,7 @@
 | 4 权限 | 纯函数判定 人 × 身体 × 工具 × 风险等级，结果为允许 / 拒绝 / 需确认 | `policy.py` |
 | 5 MCP | Streamable HTTP，`/mcp`，`Authorization: Bearer <token>`；假工具 `demo.echo` 与 HA 的灯、传感器、门锁 | `app.py`、`tools.py`、`ha.py` |
 
-另外实现了语音发起 R3 的待确认流程（方案 3.2）：L2 本人调 R3 工具时 Hub 不执行，生成 2 分钟有效的待确认项并通知本人；本人的 L3 profile 调 `approval.confirm` 放行，Hub 以 L3 身份重新判定后执行。通知目前只写日志（`LogNotifier`），第 6 步换成飞书发送接口。
+L2 语音发起 R3 时，Hub 会生成 2 分钟有效的待确认项并通知本人，但当前不会执行该操作：Hub 尚无可验证的独立 Feishu/Hermes 审批凭据，因此 L3 token 直调与 `approval.confirm` 都 fail closed。接通并验证独立审批通道前，不要把真实门锁接入可执行环境。当前通知在测试中由记录器接收，默认部署 notifier 写日志；这不等于已接入手机审批。
 
 ## 调用流程
 

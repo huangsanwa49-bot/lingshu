@@ -213,7 +213,7 @@ class Hub:
                 await self.notifier.notify(
                     identity.member,
                     f"灵枢系统收到一条需要你确认的操作：{spec.description}（{spec.name}）。"
-                    f"{self.approval_ttl_seconds // 60} 分钟内确认即可执行。待确认项：{approval_id}",
+                    f"当前系统尚不能验证独立审批，此操作不会执行。待确认项：{approval_id}",
                     kind="approval",
                     title="有一项操作等你确认",
                 )
@@ -222,7 +222,7 @@ class Hub:
             return ToolOutcome(
                 "pending",
                 data={"approval_id": str(approval_id)},
-                message="这项操作需要本人在手机上确认，已发送确认请求",
+                message="已登记待确认项；当前系统尚不能验证独立审批，因此不会执行",
             )
 
         return await self._run(spec, identity, parsed, rec)

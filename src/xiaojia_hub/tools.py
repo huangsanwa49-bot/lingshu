@@ -156,7 +156,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("ha.lock.unlock", "打开门锁（高风险操作，需本人确认）。", LockArgs, _unlock),
     ToolSpec(
         APPROVAL_TOOL,
-        "本人确认放行一条由语音发起的高风险操作（待确认项 ID 来自手机通知）。",
+        "当前尚无可验证的独立审批通道；Hub 会拒绝此操作。",
         ConfirmArgs,
         _confirm,
     ),
