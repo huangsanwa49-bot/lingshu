@@ -70,6 +70,8 @@ src/lingshu_portal/   运维门户（独立容器）：页面、审计查询、�
 ## 文档
 
 - 家庭 App 接入（登录、会话、播报、对话、通知、R3 待确认）：[`docs/app-api.md`](docs/app-api.md)
+- Ubuntu 24.04 + Hermes 部署：[`docs/deploy-ubuntu.md`](docs/deploy-ubuntu.md)
+- 升级、迁移与回滚：[`docs/upgrade.md`](docs/upgrade.md)
 - 阶段评审与遗留风险：[`HUB_REVIEW.md`](HUB_REVIEW.md)
 
 ## 工具名

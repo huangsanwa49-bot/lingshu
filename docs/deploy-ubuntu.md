@@ -2,7 +2,7 @@
 
 目标主机：一台 Ubuntu 24.04 迷你主机，同时跑 Hermes 和 lingshu Hub。Hub 管账号、权限、审计、通知与 R3 确认；Hermes 是家人对话/工具层。
 
-> 本文是给实际部署用的操作页。所有口令、token、私钥都只写进目标机的 `.env` 或 `~/.hermes`，不要进 Git。每台机器的 IP、用户名、HA 实体 ID 用占位符，部署时替换。
+> 升级流程见 [`upgrade.md`](upgrade.md)。本文是给实际部署用的操作页。所有口令、token、私钥都只写进目标机的 `.env` 或 `~/.hermes`，不要进 Git。每台机器的 IP、用户名、HA 实体 ID 用占位符，部署时替换。
 
 ## 0. 架构与端口
 
