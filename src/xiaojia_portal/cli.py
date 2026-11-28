@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import asyncio
 import logging
-import sys
+
+from xiaojia_common.runtime import run_async
 
 from .settings import PortalSettings
 
@@ -27,10 +27,7 @@ def main(argv: list[str] | None = None) -> int:
         create_app(s), host=s.host, port=s.port, log_config=None, proxy_headers=True, forwarded_allow_ips="127.0.0.1"
     )
     server = uvicorn.Server(config)
-    if sys.platform == "win32":
-        asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop)
-    else:
-        asyncio.run(server.serve())
+    run_async(server.serve())
     return 0
 
 

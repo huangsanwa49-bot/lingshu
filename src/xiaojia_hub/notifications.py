@@ -7,14 +7,17 @@ import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Protocol
 
 from psycopg_pool import AsyncConnectionPool
 
 log = logging.getLogger(__name__)
 
 Kind = Literal["info", "task", "approval", "alert"]
-KINDS: tuple[Kind, ...] = ("info", "task", "approval", "alert")
+
+
+class Notifier(Protocol):
+    async def notify(self, member: str, text: str, *, kind: Kind = "info", title: str | None = None) -> None: ...
 
 
 @dataclass(frozen=True)

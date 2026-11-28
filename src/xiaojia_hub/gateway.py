@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime as dt
 import hashlib
 import ipaddress
@@ -103,8 +104,6 @@ def generate_cert(hosts: list[str], out_dir: Path, days: int = 1825) -> tuple[Pa
     key_path.write_bytes(
         key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     )
-    try:
+    with contextlib.suppress(OSError):
         key_path.chmod(0o600)
-    except OSError:
-        pass
     return cert_path, key_path, spki_sha256(cert_pem)

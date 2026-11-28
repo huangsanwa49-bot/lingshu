@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +15,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from xiaojia_hub.config import load_yaml
+from xiaojia_common.yamlload import load_yaml
 
 State = Literal["up", "degraded", "down", "unconfigured"]
 
@@ -91,10 +92,8 @@ async def _probe_tcp(s: Service, timeout: float) -> ProbeResult:
         return ProbeResult(s, "down", None, f"连接失败（{e.strerror or type(e).__name__}）")
     ms = (time.perf_counter() - t0) * 1000
     writer.close()
-    try:
+    with contextlib.suppress(OSError):
         await writer.wait_closed()
-    except OSError:
-        pass
     return ProbeResult(s, "up", ms, "端口可连")
 
 

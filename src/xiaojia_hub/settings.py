@@ -3,10 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+from xiaojia_common.settings import CommonSettings
 
 
-class Settings(BaseSettings):
+class Settings(CommonSettings):
     """全部从环境变量（前缀 XIAOJIA_）或 .env 读取；密钥不写进代码与配置文件。"""
 
     model_config = SettingsConfigDict(env_prefix="XIAOJIA_", env_file=".env", extra="ignore")
@@ -47,7 +48,7 @@ class Settings(BaseSettings):
     app_tls_key: Path | None = None
 
 
-class MigrateSettings(BaseSettings):
+class MigrateSettings(CommonSettings):
     """只给一次性的迁移任务用；Hub 服务进程不持有属主账号。"""
 
     model_config = SettingsConfigDict(env_prefix="XIAOJIA_", env_file=".env", extra="ignore")

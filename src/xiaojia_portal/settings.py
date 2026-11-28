@@ -3,10 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+from xiaojia_common.settings import CommonSettings
 
 
-class PortalSettings(BaseSettings):
+class PortalSettings(CommonSettings):
     """环境变量前缀 XIAOJIA_PORTAL_。门户不持有任何 Hub 密钥：管理操作都用管理员登录后的会话去调 Hub。"""
 
     model_config = SettingsConfigDict(env_prefix="XIAOJIA_PORTAL_", env_file=".env", extra="ignore")

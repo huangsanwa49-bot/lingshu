@@ -9,15 +9,14 @@ from __future__ import annotations
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .ha import HomeAssistant
 from .policy import APPROVAL_TOOL, Identity
 
-if TYPE_CHECKING:
-    from .core import Hub
+ConfirmFn = Callable[[Identity, uuid.UUID, uuid.UUID], Awaitable[Any]]
 
 
 @dataclass(frozen=True)
@@ -25,7 +24,8 @@ class ToolContext:
     identity: Identity
     request_id: uuid.UUID
     ha: HomeAssistant
-    hub: Hub
+    # 由执行层注入，避免工具直接依赖 Hub 这个组合根
+    confirm: ConfirmFn
 
 
 Handler = Callable[[ToolContext, Any], Awaitable[Any]]
@@ -143,7 +143,7 @@ class ConfirmArgs(_Args):
 
 
 async def _confirm(ctx: ToolContext, a: ConfirmArgs) -> Any:
-    return await ctx.hub.confirm_approval(ctx.identity, a.approval_id, ctx.request_id)
+    return await ctx.confirm(ctx.identity, a.approval_id, ctx.request_id)
 
 
 TOOLS: tuple[ToolSpec, ...] = (

@@ -7,15 +7,14 @@ import asyncio
 import logging
 import sys
 
+from xiaojia_common.runtime import run_async
+
 from .config import load_config
 from .settings import MigrateSettings, Settings
 
 
 def _run(coro_fn):  # type: ignore[no-untyped-def]
-    # psycopg 的异步连接在 Windows 上需要 SelectorEventLoop（开发机用）；Linux 上无影响
-    if sys.platform == "win32":
-        return asyncio.run(coro_fn(), loop_factory=asyncio.SelectorEventLoop)
-    return asyncio.run(coro_fn())
+    return run_async(coro_fn())
 
 
 async def _audit_cli(audit, action: str, *, status: str = "ok", **detail: object) -> None:

@@ -44,6 +44,25 @@
 
 命名对照：产品名「灵枢系统」；代码 `xiaojia_hub`（Hub）与 `xiaojia_portal`（门户）；容器、网络、compose 项目 `xiaojia-hub`；profile token 前缀 `xjh_`，登录会话前缀 `xjs_`；App 入口证书 CN 为 `xiaojia-lingshu`。工具名在权限配置里是点分（`ha.light.turn_on`），MCP 上是下划线（`ha_light_turn_on`），Hermes 里还会再加 MCP 服务前缀。
 
+## 代码结构
+
+```text
+src/xiaojia_common/   Hub 与门户共用：YAML 读取、事件循环、设置基类
+src/xiaojia_hub/      Hub（家庭工具网关）
+  core.py             组合根：装配依赖，身份识别
+  execution.py        工具执行流程（权限判定 → 审计 → 执行）
+  approvals.py        高风险操作的待确认项
+  policy.py           纯函数权限引擎
+  accounts.py         登录、TOTP、会话
+  web.py              HTTP 辅助（Bearer、客户端地址、请求体基类）
+  admin_api.py        /v1/admin 接口
+  app_api.py          /v1/app 接口
+  app.py              FastAPI 应用与 MCP 入口
+src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、服务探测
+```
+
+门户不导入 Hub 包；两边只通过 `xiaojia_common` 和 HTTP 接口往来。新增业务逻辑放进对应模块，不要把 `Hub` 再堆大。
+
 ## 工具名
 
 权限配置用点分名（`ha.light.turn_on`），MCP 上暴露为下划线名（`ha_light_turn_on`），因为部分模型接口的函数名不允许点号。Hermes 里看到的名字还会再带 MCP 服务前缀，写 xiaojia-guard 时要做这层映射。`tools/list` 只返回该 token 可能用得上的工具。
