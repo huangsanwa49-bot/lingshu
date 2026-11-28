@@ -75,3 +75,29 @@ jobs:
               count += 1
           print(f"共 {count} 个失败用例")
           PY
+
+  image:
+    name: docker build + OCI labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          VERSION=$(awk -F'"' '/^version = /{print $2; exit}' pyproject.toml)
+          test -n "$VERSION"
+          test "$VERSION" = "$(awk -F'"' '/__version__/{print $2; exit}' src/lingshu_hub/__init__.py)"
+          docker build \
+            --build-arg VERSION="$VERSION" \
+            --build-arg REVISION="${GITHUB_SHA}" \
+            --build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t lingshu-hub:ci .
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Check OCI labels
+        run: |
+          docker inspect -f '{{ json .Config.Labels }}' lingshu-hub:ci
+          test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.title" }}' lingshu-hub:ci)" = "lingshu-hub"
+          test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' lingshu-hub:ci)" = "$VERSION"
+          test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' lingshu-hub:ci)" = "${GITHUB_SHA}"
+          test -n "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.created" }}' lingshu-hub:ci)"
+          test "$(docker inspect -f '{{ .Config.Env }}' lingshu-hub:ci | grep -c LINGSHU_VERSION=$VERSION)" -ge 1

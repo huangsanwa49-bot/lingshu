@@ -4,7 +4,12 @@
 
 ## 0. 版本约定
 
-- **Hub**：git tag `vX.Y.Z`，镜像 tag 同步 `lingshu-hub:X.Y.Z`。compose 固定镜像 tag，不用 `latest`。
+- **Hub**：git tag `vX.Y.Z`，镜像 tag 同步 `lingshu-hub:X.Y.Z`。compose 固定镜像 tag，不用 `latest`。镜像带 OCI 标签，可用：
+  ```bash
+  docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' lingshu-hub:1.1.0
+  docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' lingshu-hub:1.1.0
+  ```
+  构建时 `--build-arg REVISION=$(git rev-parse HEAD)` 写入 commit；`VERSION` 必须与 pyproject/`__version__` 一致，否则 Dockerfile 直接构建失败。
 - **App**：同一个 `applicationId`（`com.lingshu.app`）内递增 `versionCode`，`versionName` 跟 `X.Y.Z`；用同一把 release keystore 签名才能覆盖安装。
 - **Hermes**：记录 git commit 或 tag；镜像不要只留一个浮动 `hermes-agent`，建议 `docker compose build` 后 `docker tag hermes-agent hermes-agent:<日期或commit>`，回滚时有据可查。
 - **API**：Hub `/v1/app/me` 的 `api_version` 当前是 `1`。v1 内只做加法；删字段、改路径、改 token 前缀、改 app ID 都算 breaking，必须升 `api_version` / 大版本，并保留旧接口至少一个版本。

@@ -106,7 +106,7 @@ docker compose run --rm -it hub lingshu-hub account create admin <用户名>
 docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin profile"
 ```
 
-没有 TLS 证书 Hub 不会启动；没有管理员账号门户无法登录。明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
+镜像带 OCI 标签（`org.opencontainers.image.version/revision/created`），`docker inspect` 可看到版本。没有 TLS 证书 Hub 不会启动；没有管理员账号门户无法登录。明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
 
 网络：PostgreSQL 只在内部网络 `hub-db`；Hub 在 `lingshu-hub` 网络上，Hermes 容器加入该网络后用 `http://hub:8080/mcp` 访问。compose 不映射 Hub 端口。
 
