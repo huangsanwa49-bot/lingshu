@@ -69,6 +69,11 @@ def test_match_tool_prefers_exact_then_longest_pattern(config: HubConfig) -> Non
         ("admin-voice", "ha.lock.unlock", {}, C),
         ("household", "ha.lock.unlock", {}, D),
         ("guest", "ha.lock.unlock", {}, D),
+        # 锁门是安全方向：R1，家庭成员直接可用，访客不行
+        ("admin", "ha.lock.lock", {}, A),
+        ("admin-voice", "ha.lock.lock", {}, A),
+        ("household", "ha.lock.lock", {}, A),
+        ("guest", "ha.lock.lock", {}, D),
         # roles：system.config 仅管理员
         ("admin", "system.config.update", {}, C),
         ("spouse", "system.config.update", {}, D),

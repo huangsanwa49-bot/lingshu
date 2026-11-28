@@ -137,7 +137,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("ha.light.turn_on", "打开一盏灯，可选亮度百分比。", LightOnArgs, _light_on),
     ToolSpec("ha.light.turn_off", "关闭一盏灯。", LightOffArgs, _light_off),
     ToolSpec("ha.sensor.read", "读取一个传感器（温度、湿度等）的当前值。", SensorArgs, _sensor_read),
-    ToolSpec("ha.lock.lock", "锁上门锁（高风险操作）。", LockArgs, _lock),
+    ToolSpec("ha.lock.lock", "锁上门锁（安全方向，不需要确认）。", LockArgs, _lock),
     ToolSpec("ha.lock.unlock", "打开门锁（高风险操作，需本人确认）。", LockArgs, _unlock),
 )
 

@@ -32,7 +32,8 @@ tools:
   family.share:      { risk: R2, owner_only: true }         # 本人确认后写入 family
   memory.share:      { risk: R2, owner_only: true }         # 定向共享
   notify:            { risk: R1 }                           # 推送通知（管家可用）
-  ha.lock.*:         { risk: R3, confirm: true }
+  ha.lock.unlock:    { risk: R3, confirm: true }          # 开门：本人手机确认
+  ha.lock.lock:      { risk: R1 }                          # 锁门：安全方向，不要求确认
   system.config.*:   { risk: R3, roles: [admin], confirm: true }
 
 trust_requirements:

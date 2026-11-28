@@ -241,7 +241,7 @@ async def test_expired_approval_rejected(hub_app: dict, accounts: Accounts) -> N
     await accounts.create("spouse", "mom")
     app = await accounts.session("mom", client="app")
     hub_app["hub"].approval_ttl_seconds = 0
-    _, data = await call(hub_app, "spouse-voice", "ha_lock_lock", {"entity_id": "lock.front_door"})
+    _, data = await call(hub_app, "spouse-voice", "ha_lock_unlock", {"entity_id": "lock.front_door"})
     r = await accounts.client.post(f"/v1/app/approvals/{data['approval_id']}/confirm", headers=app)
     assert r.status_code == 400 and "过期" in r.json()["detail"]
 
