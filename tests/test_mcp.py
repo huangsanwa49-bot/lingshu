@@ -54,6 +54,13 @@ async def test_healthz(hub_app: dict) -> None:
     assert body["config"]["members"] == 3 and body["config"]["bodies"] == 2
 
 
+async def test_unknown_path_is_404_without_audit(hub_app: dict, pg: dict[str, str]) -> None:
+    last = max_audit_id(pg)
+    r = await hub_app["client"].get("/not-a-route")
+    assert r.status_code == 404
+    assert audit_since(pg, last) == []
+
+
 async def test_config_readable_only_by_admin_l3(hub_app: dict) -> None:
     c, t = hub_app["client"], hub_app["tokens"]
     r = await c.get("/v1/config", headers={"Authorization": f"Bearer {t['admin']}"})

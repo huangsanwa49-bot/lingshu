@@ -18,6 +18,16 @@ def _run(coro_fn):  # type: ignore[no-untyped-def]
     return asyncio.run(coro_fn())
 
 
+async def _audit_cli(audit, action: str, *, status: str = "ok", **detail: object) -> None:
+    """CLI 的管理操作也写进同一张审计表（profile 记作 cli），与 HTTP、门户保持一致。"""
+    from .audit import AuditRecord
+
+    try:
+        await audit.write(AuditRecord(event="admin", profile="cli", status=status, detail={"action": action, **detail}))
+    except Exception as e:  # 动作已经完成，审计写不进去只能提示
+        print(f"警告：审计写入失败：{e}", file=sys.stderr)
+
+
 def cmd_migrate(_: argparse.Namespace) -> int:
     from .db import migrate
 
@@ -32,10 +42,24 @@ def cmd_migrate(_: argparse.Namespace) -> int:
 
 
 def cmd_check_config(_: argparse.Namespace) -> int:
+    from fnmatch import fnmatchcase
+
+    from .policy import match_tool
+    from .tools import TOOLS
+
     s = Settings()
     cfg = load_config(s.policy_file, s.bodies_file)
     p = cfg.policy
     print(f"成员 {len(p.members)}，profile {len(p.profiles)}，工具规则 {len(p.tools)}，身体 {len(cfg.bodies.bodies)}")
+    print(f"已注册工具 {len(TOOLS)}")
+
+    missing_rules = [t.name for t in TOOLS if match_tool(cfg, t.name) is None]
+    unimplemented = [pattern for pattern in p.tools if not any(fnmatchcase(t.name, pattern) for t in TOOLS)]
+    if unimplemented:
+        print("未实现的工具规则（配置里有、代码里没有）：" + "、".join(unimplemented))
+    if missing_rules:
+        print("缺少权限规则的工具（默认会被拒绝）：" + "、".join(missing_rules))
+        return 1
     return 0
 
 
@@ -106,13 +130,14 @@ def cmd_app_pin(_: argparse.Namespace) -> int:
 
 def _with_store(fn):  # type: ignore[no-untyped-def]
     async def main() -> int:
+        from .audit import AuditLog
         from .db import open_pool
         from .tokens import TokenStore
 
         s = Settings()
         pool = await open_pool(s.database_url.get_secret_value(), max_size=1)
         try:
-            return await fn(TokenStore(pool), s)
+            return await fn(TokenStore(pool), s, AuditLog(pool))
         finally:
             await pool.close()
 
@@ -120,12 +145,13 @@ def _with_store(fn):  # type: ignore[no-untyped-def]
 
 
 def cmd_token_create(args: argparse.Namespace) -> int:
-    async def fn(store, s):  # type: ignore[no-untyped-def]
+    async def fn(store, s, audit):  # type: ignore[no-untyped-def]
         cfg = load_config(s.policy_file, s.bodies_file)
         if args.profile not in cfg.policy.profiles:
             print(f"profile {args.profile} 不在 policy.yaml 中", file=sys.stderr)
             return 1
         token_id, token = await store.create(args.profile, args.note)
+        await _audit_cli(audit, "token.create", token_id=token_id, target_profile=args.profile)
         print(f"id={token_id} profile={args.profile}")
         print(token)
         print("明文 token 只显示这一次，请写进该 profile 的 .env（XIAOJIA_HUB_TOKEN）", file=sys.stderr)
@@ -135,7 +161,7 @@ def cmd_token_create(args: argparse.Namespace) -> int:
 
 
 def cmd_token_list(_: argparse.Namespace) -> int:
-    async def fn(store, s):  # type: ignore[no-untyped-def]
+    async def fn(store, s, audit):  # type: ignore[no-untyped-def]
         for t in await store.list():
             state = f"已吊销 {t.revoked_at:%Y-%m-%d %H:%M}" if t.revoked_at else "有效"
             print(f"{t.id:>4}  {t.profile:<14} {t.prefix}…  {state}  {t.note or ''}")
@@ -145,8 +171,9 @@ def cmd_token_list(_: argparse.Namespace) -> int:
 
 
 def cmd_token_revoke(args: argparse.Namespace) -> int:
-    async def fn(store, s):  # type: ignore[no-untyped-def]
+    async def fn(store, s, audit):  # type: ignore[no-untyped-def]
         ok = await store.revoke(args.id)
+        await _audit_cli(audit, "token.revoke", status="ok" if ok else "error", token_id=args.id)
         print("已吊销" if ok else "没有这个有效 token")
         return 0 if ok else 1
 
@@ -158,12 +185,14 @@ def _with_accounts(fn):  # type: ignore[no-untyped-def]
         from .accounts import AccountError, AccountService
         from .db import open_pool
 
+        from .audit import AuditLog
+
         s = Settings()
         cfg = load_config(s.policy_file, s.bodies_file)
         pool = await open_pool(s.database_url.get_secret_value(), max_size=1)
         try:
             svc = AccountService(pool, cfg, s.secret_key.get_secret_value() if s.secret_key else None)
-            return await fn(svc)
+            return await fn(svc, AuditLog(pool))
         except AccountError as e:
             print(f"错误：{e}", file=sys.stderr)
             return 1
@@ -193,8 +222,9 @@ def _show_totp(uri: str, secret: str) -> None:
 def cmd_account_create(args: argparse.Namespace) -> int:
     password = sys.stdin.readline().rstrip("\r\n") if args.password_stdin else _read_new_password()
 
-    async def fn(svc):  # type: ignore[no-untyped-def]
+    async def fn(svc, audit):  # type: ignore[no-untyped-def]
         new = await svc.create(args.member, args.username, password)
+        await _audit_cli(audit, "account.create", account_id=new.account.id, target_member=new.account.member)
         print(f"已创建账号 id={new.account.id} 成员={new.account.member} 用户名={new.account.username}")
         _show_totp(new.totp_uri, new.totp_secret)
         return 0
@@ -203,7 +233,7 @@ def cmd_account_create(args: argparse.Namespace) -> int:
 
 
 def cmd_account_list(_: argparse.Namespace) -> int:
-    async def fn(svc):  # type: ignore[no-untyped-def]
+    async def fn(svc, audit):  # type: ignore[no-untyped-def]
         for a in await svc.list():
             state = "已停用" if a.disabled_at else ("锁定中" if a.locked_until else "正常")
             print(f"{a.id:>4}  {a.member:<10} {a.username:<16} {state}")
@@ -215,9 +245,10 @@ def cmd_account_list(_: argparse.Namespace) -> int:
 def cmd_account_reset_password(args: argparse.Namespace) -> int:
     password = _read_new_password()
 
-    async def fn(svc):  # type: ignore[no-untyped-def]
+    async def fn(svc, audit):  # type: ignore[no-untyped-def]
         acc = await svc.get_by_username(args.username)
         await svc.reset_password(acc.id, password)
+        await _audit_cli(audit, "account.reset_password", account_id=acc.id, target_member=acc.member)
         print("已重设密码，并注销该账号的所有会话")
         return 0
 
@@ -225,9 +256,10 @@ def cmd_account_reset_password(args: argparse.Namespace) -> int:
 
 
 def cmd_account_reset_totp(args: argparse.Namespace) -> int:
-    async def fn(svc):  # type: ignore[no-untyped-def]
+    async def fn(svc, audit):  # type: ignore[no-untyped-def]
         acc = await svc.get_by_username(args.username)
         new = await svc.reset_totp(acc.id)
+        await _audit_cli(audit, "account.reset_totp", account_id=acc.id, target_member=acc.member)
         print("已重设动态口令，并注销该账号的所有会话")
         _show_totp(new.totp_uri, new.totp_secret)
         return 0
@@ -236,9 +268,10 @@ def cmd_account_reset_totp(args: argparse.Namespace) -> int:
 
 
 def cmd_account_unlock(args: argparse.Namespace) -> int:
-    async def fn(svc):  # type: ignore[no-untyped-def]
+    async def fn(svc, audit):  # type: ignore[no-untyped-def]
         acc = await svc.get_by_username(args.username)
         await svc.unlock(acc.id)
+        await _audit_cli(audit, "account.unlock", account_id=acc.id, target_member=acc.member)
         print("已解锁")
         return 0
 

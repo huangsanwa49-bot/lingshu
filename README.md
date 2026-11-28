@@ -12,6 +12,8 @@
 | 4 权限 | 纯函数判定 人 × 身体 × 工具 × 风险等级，结果为允许 / 拒绝 / 需确认 | `policy.py` |
 | 5 MCP | Streamable HTTP，`/mcp`，`Authorization: Bearer <token>`；假工具 `demo.echo` 与 HA 的灯、传感器、门锁 | `app.py`、`tools.py`、`ha.py` |
 
+代码已超出第 5 步：成员账号与登录、家庭 App 接口（`/v1/app`）、运维门户（`xiaojia_portal`）也在同一仓库实现；阶段评审与遗留风险见 `HUB_REVIEW.md`，入口见下一节。
+
 另外实现了语音发起 R3 的待确认流程（方案 3.2）：L2 本人调 R3 工具时 Hub 不执行，生成 2 分钟有效的待确认项并通知本人；本人的 L3 profile 调 `approval.confirm` 放行，Hub 以 L3 身份重新判定后执行。通知目前只写日志（`LogNotifier`），第 6 步换成飞书发送接口。
 
 ## 调用流程
@@ -26,6 +28,21 @@
 ```
 
 审计同时写成 JSON 日志行（logger `xiaojia.audit`），由容器日志进 Loki。
+
+## 入口与命名
+
+所有功能只有下面这些入口；新增功能时先想清楚它属于哪一个，不要另开一套。
+
+| 入口 | 地址 / 命令 | 给谁用 | 鉴权 |
+|---|---|---|---|
+| MCP | `http://hub:8080/mcp`（仅 Docker 内部网络） | Hermes 等模型客户端 | profile token（`xjh_`） |
+| 管理 API | `/v1/admin/*` | 运维门户，或脚本 | 管理员的门户登录会话（`xjs_`） |
+| 家庭 App API | `/v1/app/*` | Android App，经 8443 HTTPS | App 登录会话（`xjs_`） |
+| 运维门户 | `http://127.0.0.1:8090`（经 Tailscale serve） | 管理员浏览器 | 账号密码 + 动态口令 |
+| 命令行 | `xiaojia-hub …`、`xiaojia-portal …` | 部署与应急 | 数据库账号 |
+| 数据库迁移 | `docker compose run hub-migrate` | 部署 | 属主账号（只在迁移时） |
+
+命名对照：产品名「灵枢系统」；代码 `xiaojia_hub`（Hub）与 `xiaojia_portal`（门户）；容器、网络、compose 项目 `xiaojia-hub`；profile token 前缀 `xjh_`，登录会话前缀 `xjs_`；App 入口证书 CN 为 `xiaojia-lingshu`。工具名在权限配置里是点分（`ha.light.turn_on`），MCP 上是下划线（`ha_light_turn_on`），Hermes 里还会再加 MCP 服务前缀。
 
 ## 工具名
 

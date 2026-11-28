@@ -29,23 +29,11 @@ from .db import open_pool
 from .ha import FakeHomeAssistant, HomeAssistant, RestHomeAssistant
 from .policy import Identity
 from .settings import Settings
+from .web import bearer, client_ip_of_scope
 
 log = logging.getLogger(__name__)
 
 _IDENTITY_KEY = "xiaojia.identity"
-
-
-def _bearer(headers: Any) -> str | None:
-    value = headers.get("authorization")
-    if not value:
-        return None
-    scheme, _, token = value.partition(" ")
-    return token.strip() if scheme.lower() == "bearer" else None
-
-
-def _client_ip(scope: Scope) -> str | None:
-    client = scope.get("client")
-    return client[0] if client else None
 
 
 class BearerAuthMiddleware:
@@ -59,11 +47,18 @@ class BearerAuthMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        # 应用挂在根路径上，只负责 /mcp；其他未匹配路径直接 404，
+        # 不验 token、也不写审计，免得扫描请求把审计表灌满。
+        if scope["path"] != "/mcp":
+            await JSONResponse({"detail": "Not Found"}, status_code=404)(scope, receive, send)
+            return
         hub: Hub = self.fastapi_app.state.hub
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
-        identity = await hub.authenticate(_bearer(headers))
+        identity = await hub.authenticate(bearer(headers))
         if identity is None:
-            await hub.audit_auth_failure("token 缺失或无效", client_ip=_client_ip(scope), path=scope["path"])
+            await hub.audit_auth_failure(
+                "token 缺失或无效", client_ip=client_ip_of_scope(scope), path=scope["path"]
+            )
             resp = JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
             await resp(scope, receive, send)
             return
@@ -77,7 +72,7 @@ def build_mcp_server(app: FastAPI) -> Server:
         identity = request.scope.get(_IDENTITY_KEY) if request is not None else None
         if identity is None:  # 中间件保证不会发生；防御性拒绝
             raise PermissionError("unauthenticated")
-        return identity, _client_ip(request.scope)
+        return identity, client_ip_of_scope(request.scope)
 
     async def on_list_tools(ctx: Any, params: types.PaginatedRequestParams | None) -> types.ListToolsResult:
         hub: Hub = app.state.hub

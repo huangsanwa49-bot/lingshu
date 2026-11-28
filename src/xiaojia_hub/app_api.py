@@ -17,10 +17,10 @@ from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from .accounts import SessionInfo
-from .admin_api import authenticate_any, client_ip
+from .admin_api import authenticate_any
 from .audit import AuditRecord
 from .chat import (
     ChatError,
@@ -31,15 +31,11 @@ from .chat import (
     weather_data,
     weather_summary_from_data,
 )
-from .core import Hub
 from .policy import Identity
+from .web import StrictBody, client_ip, hub_of
 
 API_VERSION = 1
 FEATURES = ["chat", "brief", "notifications"]  # App 按此显示功能模块；以后加 "devices"、"approvals"、"voice"
-
-
-def _hub(request: Request) -> Hub:
-    return request.app.state.hub
 
 
 async def require_app_session(request: Request) -> tuple[Identity, SessionInfo]:
@@ -52,16 +48,12 @@ async def require_app_session(request: Request) -> tuple[Identity, SessionInfo]:
 AppDep = Annotated[tuple[Identity, SessionInfo], Depends(require_app_session)]
 
 
-class _Body(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class ChatMessage(_Body):
+class ChatMessage(StrictBody):
     role: str = Field(pattern="^(user|assistant)$")
     content: str = Field(min_length=1, max_length=4000)
 
 
-class ChatBody(_Body):
+class ChatBody(StrictBody):
     conversation_id: uuid.UUID
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
 
@@ -72,7 +64,7 @@ router = APIRouter(prefix="/v1/app")
 @router.get("/me")
 async def me(request: Request, ctx: AppDep) -> dict[str, Any]:
     identity, session = ctx
-    hub = _hub(request)
+    hub = hub_of(request)
     m = hub.config.policy.members[identity.member or ""]
     return {
         "member": identity.member,
@@ -88,7 +80,7 @@ async def me(request: Request, ctx: AppDep) -> dict[str, Any]:
 @router.get("/brief")
 async def brief(request: Request, ctx: AppDep) -> dict[str, Any]:
     identity, _ = ctx
-    hub = _hub(request)
+    hub = hub_of(request)
     member = identity.member or ""
     now = datetime.now(ZoneInfo(hub.timezone))
     name = hub.config.policy.members[member].name
@@ -115,7 +107,7 @@ async def brief(request: Request, ctx: AppDep) -> dict[str, Any]:
 @router.post("/chat")
 async def chat(body: ChatBody, request: Request, ctx: AppDep) -> dict[str, Any]:
     identity, session = ctx
-    hub = _hub(request)
+    hub = hub_of(request)
     member = identity.member or ""
     profile = chat_profile_for(hub.config, member)
     if profile is None:
@@ -164,7 +156,7 @@ async def notifications(
     wait: Annotated[int, Query(ge=0, le=30)] = 0,
 ) -> dict[str, Any]:
     identity, _ = ctx
-    store = _hub(request).notifications
+    store = hub_of(request).notifications
     member = identity.member or ""
     items = await (store.wait_after(member, after, wait) if wait else store.after(member, after))
     return {
@@ -179,5 +171,5 @@ async def notifications(
 @router.post("/notifications/{notification_id}/read")
 async def mark_read(notification_id: int, request: Request, ctx: AppDep) -> dict[str, Any]:
     identity, _ = ctx
-    ok = await _hub(request).notifications.mark_read(identity.member or "", notification_id)
+    ok = await hub_of(request).notifications.mark_read(identity.member or "", notification_id)
     return {"ok": ok}

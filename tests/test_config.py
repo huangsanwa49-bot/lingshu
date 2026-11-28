@@ -55,3 +55,11 @@ def test_body_serving_unknown_member_rejected(tmp_path: Path) -> None:
 
 def test_real_bodies_file_parses() -> None:
     assert load_config(POLICY_FILE, BODIES_FILE).bodies.bodies["car-01"].network == "4g"
+
+
+def test_every_registered_tool_has_policy_rule(config: HubConfig) -> None:
+    from xiaojia_hub.policy import match_tool
+    from xiaojia_hub.tools import TOOLS
+
+    missing = [t.name for t in TOOLS if match_tool(config, t.name) is None]
+    assert missing == []
