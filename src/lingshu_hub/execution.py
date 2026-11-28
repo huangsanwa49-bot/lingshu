@@ -130,7 +130,7 @@ class ToolExecutor:
             try:
                 await self._notifier().notify(
                     identity.member,
-                    f"lingshu收到一条需要你确认的操作：{spec.description}（{spec.name}）。"
+                    f"lingshu 收到一条需要你确认的操作：{spec.description}（{spec.name}）。"
                     f"{ttl // 60} 分钟内确认即可执行。待确认项：{approval_id}",
                     kind="approval",
                     title="有一项操作等你确认",

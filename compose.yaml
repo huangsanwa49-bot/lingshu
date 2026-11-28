@@ -29,7 +29,7 @@ services:
 
   hub-migrate:
     build: .
-    image: lingshu-hub:0.1.0
+    image: lingshu-hub:1.1.0
     command: ["lingshu-hub", "migrate"]
     environment:
       LINGSHU_DB_OWNER_URL: "postgresql://lingshu_owner:${LINGSHU_DB_OWNER_PASSWORD}@postgres:5432/lingshu"
@@ -42,7 +42,7 @@ services:
     restart: "no"
 
   hub:
-    image: lingshu-hub:0.1.0
+    image: lingshu-hub:1.1.0
     environment:
       LINGSHU_DATABASE_URL: "postgresql://lingshu_app:${LINGSHU_APP_DB_PASSWORD}@postgres:5432/lingshu"
       LINGSHU_SECRET_KEY: "${LINGSHU_SECRET_KEY:?请在 .env 中设置（lingshu-hub gen-secret-key 生成）}"
@@ -76,7 +76,7 @@ services:
   #   sudo tailscale serve --bg --https=9443 http://127.0.0.1:8090
   # 审计用只读账号直接查；其余管理操作带管理员登录后的会话去调 Hub。不挂 Docker socket。
   portal:
-    image: lingshu-hub:0.1.0
+    image: lingshu-hub:1.1.0
     command: ["lingshu-portal", "serve"]
     environment:
       LINGSHU_PORTAL_HUB_URL: "http://hub:8080"

@@ -63,9 +63,9 @@ class HermesChatBackend:
         try:
             r = await self._client.post(f"/p/{profile}/v1/chat/completions", json=body)
         except httpx.TimeoutException as e:
-            raise ChatError("benbentongxue思考太久了，请稍后再试") from e
+            raise ChatError("benbentongxue 思考太久了，请稍后再试") from e
         except httpx.HTTPError as e:
-            raise ChatError("暂时连不上benbentongxue的对话服务") from e
+            raise ChatError("暂时连不上 benbentongxue 的对话服务") from e
         if r.status_code != 200:
             raise ChatError(f"对话服务返回 {r.status_code}")
         try:
@@ -93,7 +93,7 @@ class MockChatBackend:
         name = m.name if m else member
         now = datetime.now(self._tz)
         if re.search(r"你好|您好|hi|hello|在吗", text, re.I):
-            return f"{name}，{period_greeting(now.hour)}！我是benbentongxue，有什么可以帮你？"
+            return f"{name}，{period_greeting(now.hour)}！我是 benbentongxue，有什么可以帮你？"
         if re.search(r"几点|时间|日期|今天几号|星期", text):
             week = "一二三四五六日"[now.weekday()]
             return f"现在是 {now:%Y 年 %m 月 %d 日} 星期{week} {now:%H:%M}。"

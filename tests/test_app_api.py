@@ -64,7 +64,7 @@ async def test_chat_mock_and_audit_without_content(accounts: Accounts, pg: dict[
     r = await accounts.client.post(
         "/v1/app/chat", headers=h, json={"conversation_id": conv, "messages": [{"role": "user", "content": "你好"}]}
     )
-    assert "配偶名字" in r.json()["reply"] and "我是benbentongxue" in r.json()["reply"]
+    assert "配偶名字" in r.json()["reply"] and "我是 benbentongxue" in r.json()["reply"]
     with psycopg.connect(pg["owner_url"]) as conn:
         rows = conn.execute("SELECT member, detail::text FROM audit_log WHERE event = 'chat' ORDER BY id DESC LIMIT 2").fetchall()
         dump = str(conn.execute("SELECT array_agg(row_to_json(a)::text) FROM audit_log a").fetchone())

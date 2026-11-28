@@ -1,6 +1,6 @@
 [project]
 name = "lingshu-hub"
-version = "0.1.0"
+version = "1.1.0"
 description = "lingshu：家庭工具网关——token 识别成员与可信度、权限引擎、只追加审计、MCP 工具"
 requires-python = ">=3.12,<3.13"
 dependencies = [

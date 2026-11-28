@@ -1,10 +1,12 @@
-# lingshu Hub（家庭工具网关）v0
+# lingshu v1.1（家庭工具网关）
 
 [![CI](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml/badge.svg)](https://github.com/huangsanwa49-bot/lingshu/actions/workflows/ci.yml)
 
-“lingshu”是整个项目的正式名称，也是 Hub 组件在界面和文档里的名字。代码、包名、容器名、环境变量和 MCP 服务名仍用 `lingshu-hub` / `lingshu_hub`（共用包为 `lingshu_common`），Hermes 配置里的 `mcp_servers.lingshu` 不用改。
+“lingshu”是整个项目的正式名称（v1.1 起替换原来的 xiaojia 命名），系统版本 v1.1。代码与包名是 `lingshu_hub`（Hub）、`lingshu_portal`（门户）、`lingshu_common`（共用层）；容器、网络与 compose 项目是 `lingshu-hub`；环境变量前缀 `LINGSHU_`（门户为 `LINGSHU_PORTAL_`）。
 
-依据 `../lingshu实施方案.md` v1.8 与 `../Hub交接文档.md`，实现阶段 2 的第 1～5 步：
+助手（Hermes 家人实例）统一名称为 `benbentongxue`，Hermes 配置里的 MCP 服务键是 `mcp_servers.lingshu`；从 v0 升级时 Hermes 侧要同步改名，见下面「从 v0 升级」。
+
+实现阶段 2 的第 1～5 步：
 
 | 步骤 | 内容 | 代码 |
 |---|---|---|
@@ -90,7 +92,7 @@ CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通
 ## 部署（迷你主机）
 
 ```bash
-cp .env.example .env && chmod 600 .env   # 填两个数据库口令；HA 地址与长期令牌可后填
+cp .env.example .env && chmod 600 .env   # 填三个数据库口令；HA 地址与长期令牌可后填
 docker compose build
 docker compose up -d                     # 先跑 hub-migrate，成功后启动 hub
 docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin profile"
@@ -99,6 +101,17 @@ docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin 
 明文 token 只显示一次，写进对应 Hermes profile 的 `.env`（`LINGSHU_HUB_TOKEN`）。`token list` / `token revoke <id>` 管理已发的 token。
 
 网络：PostgreSQL 只在内部网络 `hub-db`；Hub 在 `lingshu-hub` 网络上，Hermes 容器加入该网络后用 `http://hub:8080/mcp` 访问。compose 不映射 Hub 端口。
+
+## 从 v0（xiaojia 命名）升级到 v1.1
+
+v1.1 是一次不兼容的命名升级，旧配置不能直接复用：
+
+1. `.env`：所有 `XIAOJIA_*` → `LINGSHU_*`，门户的 `XIAOJIA_PORTAL_*` → `LINGSHU_PORTAL_*`；Hermes profile 的 `XIAOJIA_HUB_TOKEN` → `LINGSHU_HUB_TOKEN`。
+2. 数据库名与属主角色：以属主身份连到 `postgres` 库执行 `ALTER DATABASE xiaojia RENAME TO lingshu;` 和 `ALTER ROLE xiaojia_owner RENAME TO lingshu_owner;`，再运行 `hub-migrate`；迁移 005 会把 `xiaojia_app` / `xiaojia_portal_ro` 改名为 `lingshu_*`。先在备份上演练。
+3. 旧 profile token（`xjh_`）与登录会话（`xjs_`）全部失效：重新 `lingshu-hub token create`，家人重新登录；门户 cookie 名已改为 `lingshu_portal`，浏览器也会要求重新登录。
+4. Hermes：`mcp_servers.xiaojia` → `mcp_servers.lingshu`，token 环境变量改为 `LINGSHU_HUB_TOKEN`；工具名前缀会从 `xiaojia_` 变成 `lingshu_`，xiaojia-guard 里的映射要同步。
+5. 旧 compose 项目 `xiaojia-hub` 的容器先停掉，再按新项目 `lingshu-hub` 启动；数据库 bind mount 路径仍是 `./data/postgres`。
+6. Loki 里的审计 logger 从 `xiaojia.audit` 变为 `lingshu.audit`；旧日志保留在原标签下。
 
 ## 与方案的差异
 

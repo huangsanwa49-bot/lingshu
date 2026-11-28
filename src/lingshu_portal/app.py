@@ -142,7 +142,7 @@ def create_app(
                 await app.state.loki.aclose()
             await pool.close()
 
-    app = FastAPI(title="lingshu运维门户", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="lingshu 运维门户", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(SecurityMiddleware)
     app.mount("/static", StaticFiles(directory=str(Path(str(_PKG / "static")))), name="static")
     templates = Jinja2Templates(directory=str(Path(str(_PKG / "templates"))))
@@ -181,7 +181,7 @@ def create_app(
     @app.exception_handler(HubError)
     async def _hub_error(request: Request, exc: HubError) -> Response:
         return templates.TemplateResponse(
-            request, "error.html", {"title": "lingshu出错", "message": exc.detail, "admin": None}, status_code=502
+            request, "error.html", {"title": "lingshu 出错", "message": exc.detail, "admin": None}, status_code=502
         )
 
     def page(request: Request, name: str, admin: Admin | None, **ctx: Any) -> HTMLResponse:

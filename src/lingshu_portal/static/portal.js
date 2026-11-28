@@ -1,4 +1,4 @@
-// lingshu运维门户的少量脚本（CSP 只允许同源脚本，不用内联事件）。
+// lingshu 运维门户的少量脚本（CSP 只允许同源脚本，不用内联事件）。
 "use strict";
 
 // 危险操作二次确认：<form data-confirm="...">

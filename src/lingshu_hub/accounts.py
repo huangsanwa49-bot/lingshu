@@ -226,7 +226,7 @@ class AccountService:
 
     def _require_box(self) -> SecretBox:
         if self._box is None:
-            raise AccountError("lingshu未配置 LINGSHU_SECRET_KEY，账号功能不可用")
+            raise AccountError("lingshu 未配置 LINGSHU_SECRET_KEY，账号功能不可用")
         return self._box
 
     def _check_member(self, member: str) -> None:

@@ -1,9 +1,10 @@
-# 家庭 App 接入说明（API v1）
+# lingshu v1.1 家庭 App 接入说明（API v1）
 
 给 Android 端的接口契约。覆盖登录、会话、播报、对话、通知，以及 R3 高风险操作的「待确认」流程。
 
 - 服务端代码：`src/lingshu_hub/app_api.py`、`src/lingshu_hub/admin_api.py`、`src/lingshu_hub/gateway.py`
 - 待确认数据：`src/lingshu_hub/approvals.py`
+- 助手名称：`benbentongxue`（Hermes 家人实例；MCP 服务键 `mcp_servers.lingshu`）
 - 接口版本：`1`，见 `GET /v1/app/me` 的 `api_version`
 
 ## 1. 连接与配对
@@ -26,13 +27,13 @@
 ```json
 {
   "status": "ok",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "db": "ok",
   "ha": "rest",
   "accounts": "enabled",
   "chat": "hermes",
   "app_gateway": {"port": 8443, "fingerprint": "AB12 CD34 EF56 7890 1234 5678"},
-  "config": {"members": 3, "profiles": 7, "tools_in_policy": 11, "tools_registered": 7, "bodies": 2}
+  "config": {"members": 3, "profiles": 7, "tools_in_policy": 12, "tools_registered": 7, "bodies": 2}
 }
 ```
 
@@ -157,7 +158,7 @@
       "id": 41,
       "kind": "approval",
       "title": "有一项操作等你确认",
-      "body": "lingshu收到一条需要你确认的操作：打开门锁（高风险操作，需本人确认）。（ha.lock.unlock）。2 分钟内确认即可执行。待确认项：0b6f...",
+      "body": "lingshu 收到一条需要你确认的操作：打开门锁（高风险操作，需本人确认）。（ha.lock.unlock）。2 分钟内确认即可执行。待确认项：0b6f...",
       "created_at": "2026-11-28T13:36:00+08:00",
       "read": false
     }
@@ -354,5 +355,6 @@ curl -sk -X POST "$BASE/v1/app/approvals/<approval_id>/confirm" \
 - 当前只有 `ha.lock.unlock`（开门）是 R3 + `confirm: true`；`ha.lock.lock`（锁门）是 R1，家庭成员直接执行，不要求手机确认。
 - 通知与待确认项目前都没有清理/归档策略，长期运行需要服务端补保留期。
 - 对话历史完全由客户端保存；服务端不存、也不校验历史是否被改写。
+- App 里显示的助手统一叫 `benbentongxue`；`backend=mock` 只是开发时的模拟回复。
 - App 只能访问 `/v1/app/*` 和登录、登出、健康检查；设备控制、家庭记忆等还没有 App 接口，不要直接调 MCP 或管理接口。
 - 手机入口只应在家庭局域网或 Tailscale 内使用，不要映射到公网。
