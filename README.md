@@ -63,6 +63,11 @@ src/xiaojia_portal/   运维门户（独立容器）：页面、审计查询、�
 
 门户不导入 Hub 包；两边只通过 `xiaojia_common` 和 HTTP 接口往来。新增业务逻辑放进对应模块，不要把 `Hub` 再堆大。
 
+## 文档
+
+- 家庭 App 接入（登录、会话、播报、对话、通知、R3 待确认）：[`docs/app-api.md`](docs/app-api.md)
+- 阶段评审与遗留风险：[`HUB_REVIEW.md`](HUB_REVIEW.md)
+
 ## 工具名
 
 权限配置用点分名（`ha.light.turn_on`），MCP 上暴露为下划线名（`ha_light_turn_on`），因为部分模型接口的函数名不允许点号。Hermes 里看到的名字还会再带 MCP 服务前缀，写 xiaojia-guard 时要做这层映射。`tools/list` 只返回该 token 可能用得上的工具。
@@ -102,5 +107,5 @@ docker compose run --rm hub xiaojia-hub token create admin --note "Hermes admin 
 - 第 6 步起：飞书通知、xiaojia-guard 插件、Hermes 接入。
 - `child.*`、`family.*`、`memory.*`、`notify` 工具（第 7 步，需要 Hindsight）。权限规则已在配置里，未实现的工具调用会返回“工具不存在”。
 - 语音桥、事件预筛、MQTT。
-- Android App 的「待确认」页面：API 已提供（`GET /v1/app/approvals`、`POST /v1/app/approvals/{id}/confirm`），App 更新前 R3 操作只能收到通知，无法在手机上放行。
+- Android App 的「待确认」页面：接口契约见 [`docs/app-api.md`](docs/app-api.md)；App 更新前 R3 操作只能收到通知，无法在手机上放行。
 - 审计同步 Loki 依赖容器日志采集，阶段 1 的 Loki 配置里还要加采集端。
