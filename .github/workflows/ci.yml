@@ -45,4 +45,33 @@ jobs:
       - name: 跑测试（数据库用例必须真跑）
         env:
           XIAOJIA_REQUIRE_DB: "1"
-        run: uv run pytest -q --durations=10
+        run: uv run pytest -q --durations=10 --junitxml=pytest.xml
+      - name: 失败摘要（写成注解，便于公开仓库查看）
+        if: failure()
+        run: |
+          uv run python - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          try:
+              root = ET.parse("pytest.xml").getroot()
+          except (OSError, ET.ParseError) as e:
+              print(f"::error title=pytest::没有拿到 pytest.xml：{e}")
+              raise SystemExit(0)
+
+          count = 0
+          for case in root.iter("testcase"):
+              failure = case.find("failure")
+              if failure is None:
+                  failure = case.find("error")
+              if failure is None:
+                  continue
+              name = f"{case.get('classname', '')}.{case.get('name', '')}".strip(".")
+              message = (failure.get("message") or "") + chr(10) + (failure.text or "")
+              message = message.replace(chr(10), "%0A")[:900]
+              file = case.get("file")
+              line = case.get("line")
+              location = f"file={file},line={line}," if file and line else ""
+              print(f"::error {location}title={name[:80]}::{message}")
+              count += 1
+          print(f"共 {count} 个失败用例")
+          PY
