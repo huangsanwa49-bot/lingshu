@@ -100,8 +100,9 @@ CI（`.github/workflows/ci.yml`）跑 ruff 与完整 pytest；数据库用例通
 cp .env.example .env && chmod 600 .env   # 填三个数据库口令
 docker compose build
 docker compose run --rm hub lingshu-hub gen-secret-key   # 输出写进 LINGSHU_SECRET_KEY
-mkdir -p data/tls
-docker compose run --rm hub lingshu-hub gen-app-cert --host <迷你主机局域网IP>
+# data/tls 在运行时是只读挂载；证书用可写的一次性容器生成
+mkdir -p data/tls && sudo chown -R 10001:10001 data/tls
+docker run --rm -v "$PWD/data/tls:/app/data/tls" -w /app lingshu-hub:1.1.0   lingshu-hub gen-app-cert --host <迷你主机局域网IP>
 docker compose up -d                     # 先跑 hub-migrate，成功后启动 hub
 docker compose run --rm -it hub lingshu-hub account create admin <用户名>
 docker compose run --rm hub lingshu-hub token create admin --note "Hermes admin profile"

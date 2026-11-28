@@ -172,8 +172,10 @@ LINGSHU_HERMES_API_KEY=<与 Hermes API_SERVER_KEY 相同>
 ```bash
 LINGSHU_BUILD_REVISION=$(git rev-parse HEAD) LINGSHU_BUILD_CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ) docker compose build
 docker compose run --rm hub lingshu-hub gen-secret-key   # 把输出写进 .env
+# hub 运行时 data/tls 是只读挂载；证书要单独用可写容器生成
 mkdir -p data/tls
-docker compose run --rm hub lingshu-hub gen-app-cert --host <迷你主机局域网IP>
+sudo chown -R 10001:10001 data/tls
+docker run --rm -v "$PWD/data/tls:/app/data/tls" -w /app lingshu-hub:1.1.0   lingshu-hub gen-app-cert --host <迷你主机局域网IP>
 ```
 
 `compose.override.yaml`（和 `compose.yaml` 同目录，Compose 会自动加载）：
