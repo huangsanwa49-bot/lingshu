@@ -26,6 +26,10 @@ tools:
   demo.echo:         { risk: R0 }                           # 假工具，用于联调
   ha.light.*:        { risk: R0 }
   ha.sensor.*:       { risk: R0 }
+  body.*:            { risk: R1 }                           # 身体指令（播放曲目/节目/白噪音）
+  body.list_tracks:  { risk: R0 }                           # 只读：看内容目录
+  body.list_programs: { risk: R0 }
+  body.stop:         { risk: R0 }                           # 停止播放：安全方向
   child.read:        { risk: R1, guardians_only: true }     # 监护人可读
   child.record:      { risk: R1, guardians_only: true }     # 育儿记录 → child/<id>
   family.recall:     { risk: R1 }                           # 读 family（家庭成员）
@@ -51,3 +55,4 @@ profiles:
   household:     { member: family, trust: L1 }   # 共享位置，不接个人记忆
   guest:         { member: guest,  trust: L0 }
   steward:       { system_role: steward }
+  nursery:       { member: spouse, trust: L1 }   # 事件预筛服务（婴儿房自动化，低可信度监护人）

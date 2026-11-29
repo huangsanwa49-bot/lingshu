@@ -47,6 +47,12 @@ class Settings(CommonSettings):
     app_tls_cert: Path | None = None
     app_tls_key: Path | None = None
 
+    # 身体（智能体分身）：MQTT 与启蒙内容目录
+    mqtt_url: str | None = None  # 形如 mqtt://host:1883；为空则身体指令只记录不下发
+    mqtt_username: str | None = None
+    mqtt_password: SecretStr | None = None
+    catalog_file: Path = Path("config/catalog.yaml")
+
 
 class MigrateSettings(CommonSettings):
     """只给一次性的迁移任务用；Hub 服务进程不持有属主账号。"""

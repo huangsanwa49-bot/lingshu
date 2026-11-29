@@ -1,0 +1,148 @@
+# 启蒙内容目录（数据文件）。加内容 = 加条目 + 放音频文件，不改代码。
+# kind 可自由扩展；下面只是首批约定。file 是本体 audio 目录下的相对路径。
+# 产品化前必须逐条核实音频授权（source 字段留给授权/出处标注）。
+
+tracks:
+  # ---- 摇篮曲 / 哄睡 ----
+  lullaby-brahms:
+    kind: lullaby
+    title: 勃拉姆斯摇篮曲
+    lang: zh
+    file: audio/lullaby/brahms-lullaby.mp3
+    duration_s: 120
+    age_min_months: 0
+    tags: [哄睡, 舒缓]
+    source: 旋律为公有领域
+  lullaby-twinkle:
+    kind: lullaby
+    title: 小星星
+    lang: zh
+    file: audio/lullaby/twinkle.mp3
+    duration_s: 90
+    age_min_months: 0
+    tags: [哄睡, 舒缓]
+    source: 旋律为公有领域
+  lullaby-hush:
+    kind: lullaby
+    title: 睡吧小宝贝
+    lang: zh
+    file: audio/lullaby/hush-little-baby.mp3
+    duration_s: 100
+    age_min_months: 0
+    tags: [哄睡]
+
+  # ---- 儿歌 ----
+  rhyme-two-tigers:
+    kind: nursery_rhyme
+    title: 两只老虎
+    lang: zh
+    file: audio/nursery_rhyme/two-tigers.mp3
+    duration_s: 60
+    age_min_months: 3
+    tags: [儿歌, 欢快]
+  rhyme-little-rabbit:
+    kind: nursery_rhyme
+    title: 小白兔白又白
+    lang: zh
+    file: audio/nursery_rhyme/little-rabbit.mp3
+    duration_s: 45
+    age_min_months: 3
+    tags: [儿歌, 欢快]
+
+  # ---- 诗歌（古诗，公有领域） ----
+  poetry-yong-e:
+    kind: poetry
+    title: 咏鹅
+    lang: zh
+    file: audio/poetry/yong-e.mp3
+    duration_s: 30
+    age_min_months: 4
+    tags: [古诗, 韵律]
+    source: 骆宾王，公有领域
+  poetry-jing-ye-si:
+    kind: poetry
+    title: 静夜思
+    lang: zh
+    file: audio/poetry/jing-ye-si.mp3
+    duration_s: 30
+    age_min_months: 4
+    tags: [古诗, 韵律]
+    source: 李白，公有领域
+  poetry-chun-xiao:
+    kind: poetry
+    title: 春晓
+    lang: zh
+    file: audio/poetry/chun-xiao.mp3
+    duration_s: 30
+    age_min_months: 4
+    tags: [古诗, 韵律]
+    source: 孟浩然，公有领域
+
+  # ---- 英语启蒙 ----
+  en-abc:
+    kind: english
+    title: ABC Song
+    lang: en
+    file: audio/english/abc-song.mp3
+    duration_s: 55
+    age_min_months: 4
+    tags: [英语, 字母]
+  en-itsy-bitsy:
+    kind: english
+    title: Itsy Bitsy Spider
+    lang: en
+    file: audio/english/itsy-bitsy-spider.mp3
+    duration_s: 40
+    age_min_months: 4
+    tags: [英语, 动作]
+  en-head-shoulders:
+    kind: english
+    title: Head, Shoulders, Knees and Toes
+    lang: en
+    file: audio/english/head-shoulders.mp3
+    duration_s: 60
+    age_min_months: 4
+    tags: [英语, 动作]
+
+  # ---- 白噪音 / 自然声（本体可本地合成，也可用音频文件） ----
+  wn-soft:
+    kind: white_noise
+    title: 柔和白噪音
+    lang: zh
+    file: audio/white_noise/soft-noise.wav
+    duration_s: 0
+    age_min_months: 0
+    tags: [白噪音, 安抚]
+  nature-rain:
+    kind: nature_sound
+    title: 雨声
+    lang: zh
+    file: audio/nature/rain.wav
+    duration_s: 0
+    age_min_months: 0
+    tags: [自然声, 安抚]
+  nature-heartbeat:
+    kind: nature_sound
+    title: 心跳声
+    lang: zh
+    file: audio/nature/heartbeat.wav
+    duration_s: 0
+    age_min_months: 0
+    tags: [自然声, 安抚]
+
+programs:
+  sleep:
+    name: 哄睡
+    description: 摇篮曲过渡到白噪音，帮助入睡
+    age_min_months: 0
+    tracks: [lullaby-brahms, lullaby-twinkle, wn-soft]
+  play-morning:
+    name: 晨间玩耍
+    description: 儿歌 + 英语 + 古诗的晨间启蒙
+    age_min_months: 4
+    tracks: [en-abc, en-head-shoulders, poetry-yong-e, rhyme-two-tigers]
+  tummy-time:
+    name: 俯卧练习
+    description: 俯卧抬头时的欢快刺激，配合发光/移动目标
+    age_min_months: 3
+    tracks: [en-itsy-bitsy, en-head-shoulders, rhyme-two-tigers]

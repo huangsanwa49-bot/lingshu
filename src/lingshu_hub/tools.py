@@ -6,44 +6,12 @@
 
 from __future__ import annotations
 
-import uuid
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import Field, StringConstraints
 
-from .ha import HomeAssistant
-from .policy import Identity
-
-
-@dataclass(frozen=True)
-class ToolContext:
-    identity: Identity
-    request_id: uuid.UUID
-    ha: HomeAssistant
-
-
-Handler = Callable[[ToolContext, Any], Awaitable[Any]]
-
-
-@dataclass(frozen=True)
-class ToolSpec:
-    name: str
-    description: str
-    args_model: type[BaseModel]
-    handler: Handler
-
-    @property
-    def mcp_name(self) -> str:
-        return self.name.replace(".", "_")
-
-    def input_schema(self) -> dict[str, Any]:
-        return self.args_model.model_json_schema()
-
-
-class _Args(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+from .errors import ToolError
+from .toolspec import ToolContext, ToolSpec, _Args
 
 
 def _entity(domain: str) -> Any:
@@ -131,6 +99,27 @@ async def _unlock(ctx: ToolContext, a: LockArgs) -> Any:
     return _summary(await ctx.ha.get_state(a.entity_id))
 
 
+# ---- 通知 ----
+
+_NOTIFY_KINDS = Literal["info", "task", "approval", "alert"]
+
+
+class NotifyArgs(_Args):
+    member: str = Field(max_length=64)
+    text: str = Field(max_length=2000)
+    kind: _NOTIFY_KINDS = "info"
+    title: str | None = Field(default=None, max_length=200)
+
+
+async def _notify(ctx: ToolContext, a: NotifyArgs) -> Any:
+    if ctx.config is None or ctx.notifier is None:
+        raise ToolError("通知子系统未装配")
+    if a.member not in ctx.config.policy.members:
+        raise ToolError(f"成员 {a.member} 不存在")
+    await ctx.notifier.notify(a.member, a.text, kind=a.kind, title=a.title)
+    return {"member": a.member, "kind": a.kind, "sent": True}
+
+
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("demo.echo", "联调用的假工具：原样返回文本。", EchoArgs, _echo),
     ToolSpec("ha.light.list", "列出家里的灯及其开关状态。", NoArgs, _light_list),
@@ -139,13 +128,24 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("ha.sensor.read", "读取一个传感器（温度、湿度等）的当前值。", SensorArgs, _sensor_read),
     ToolSpec("ha.lock.lock", "锁上门锁（安全方向，不需要确认）。", LockArgs, _lock),
     ToolSpec("ha.lock.unlock", "打开门锁（高风险操作，需本人确认）。", LockArgs, _unlock),
+    ToolSpec("notify", "给一位家庭成员发通知（写进收件箱，App 播报）。", NotifyArgs, _notify),
 )
 
 
-def build_registry(tools: tuple[ToolSpec, ...] = TOOLS) -> dict[str, ToolSpec]:
+def build_registry(tools: tuple[ToolSpec, ...] | None = None) -> dict[str, ToolSpec]:
+    if tools is None:
+        tools = TOOLS
     reg: dict[str, ToolSpec] = {}
     for t in tools:
         if t.mcp_name in reg:
             raise ValueError(f"工具名冲突：{t.mcp_name}")
         reg[t.mcp_name] = t
     return reg
+
+
+# 身体与育儿工具分别定义在 body.py / child.py（依赖 toolspec 的原语），
+# 在末尾导入并并入默认工具表。
+from .body import BODY_TOOLS  # noqa: E402
+from .child import CHILD_TOOLS  # noqa: E402
+
+TOOLS = TOOLS + BODY_TOOLS + CHILD_TOOLS
