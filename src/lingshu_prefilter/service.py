@@ -16,9 +16,10 @@ from .settings import Settings
 log = logging.getLogger(__name__)
 
 
-def parse_mqtt(url: str) -> tuple[str, int]:
+def parse_mqtt(url: str) -> tuple[str, int, str | None, str | None]:
+    """解析 mqtt://[user:pass@]host[:port]，返回 (host, port, username, password)。"""
     p = urlparse(url)
-    return p.hostname or "localhost", p.port or 1883
+    return p.hostname or "localhost", p.port or 1883, p.username, p.password
 
 
 class Prefilter:
@@ -36,10 +37,12 @@ class Prefilter:
         self._http = httpx.AsyncClient(timeout=10.0, trust_env=False)
 
     async def run(self) -> None:
-        host, port = parse_mqtt(self._settings.mqtt_url)
+        host, port, url_user, url_pass = parse_mqtt(self._settings.mqtt_url)
+        username = self._settings.mqtt_username or url_user
+        password = (self._settings.mqtt_password.get_secret_value() if self._settings.mqtt_password else None) or url_pass
         while True:
             try:
-                async with aiomqtt.Client(hostname=host, port=port) as client:
+                async with aiomqtt.Client(hostname=host, port=port, username=username, password=password) as client:
                     if self._bodies:
                         for b in self._bodies:
                             await client.subscribe(f"lingshu/body/{b}/event", qos=1)
@@ -85,18 +88,37 @@ class Prefilter:
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
         }
-        try:
-            r = await self._http.post(self._settings.hub_url.rstrip("/") + "/mcp", headers=headers, json=body)
-            r.raise_for_status()
-            data = r.json()
-            result = data.get("result") or {}
+        url = self._settings.hub_url.rstrip("/") + "/mcp"
+        for attempt in range(self._settings.hub_retries + 1):
+            try:
+                r = await self._http.post(url, headers=headers, json=body)
+                if r.status_code >= 400:
+                    raise httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
+                data = r.json()
+            except (httpx.TransportError, ValueError) as e:
+                # 网络层失败或响应不是 JSON：瞬时故障，退避后重试
+                if attempt < self._settings.hub_retries:
+                    await asyncio.sleep(self._settings.hub_retry_delay_s * (attempt + 1))
+                    continue
+                log.warning("调用 Hub 失败（%s）：%s", name, e)
+                return
+            except httpx.HTTPStatusError as e:
+                status = e.response.status_code
+                if status >= 500 and attempt < self._settings.hub_retries:
+                    await asyncio.sleep(self._settings.hub_retry_delay_s * (attempt + 1))
+                    continue
+                log.warning("Hub 拒绝调用 %s：HTTP %s", name, status)
+                return
+            result = data.get("result")
+            if result is None:
+                log.warning("Hub 返回异常响应（%s）：%s", name, json.dumps(data, ensure_ascii=False)[:200])
+                return
             if result.get("isError"):
                 text = (result.get("content") or [{}])[0].get("text", "")
                 log.warning("Hub 拒绝工具 %s：%s", name, text[:200])
             else:
                 log.info("已执行 %s", name)
-        except (httpx.HTTPError, ValueError) as e:
-            log.warning("调用 Hub 失败（%s）：%s", name, e)
+            return
 
     async def aclose(self) -> None:
         await self._http.aclose()

@@ -8,7 +8,14 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from lingshu_hub.body import VOLUME_CEILING_PCT, BodyController, NullBodyBridge, _require_can_command
+from lingshu_hub.body import (
+    VOLUME_CEILING_PCT,
+    BodyController,
+    MqttBodyBridge,
+    NullBodyBridge,
+    _check_age,
+    _require_can_command,
+)
 from lingshu_hub.config import Body, HubConfig
 from lingshu_hub.content import Catalog, load_catalog
 from lingshu_hub.errors import ToolError
@@ -151,3 +158,32 @@ def test_require_can_command_serves() -> None:
     _require_can_command(Identity("p", "spouse", "member", "L3"), body)
     with pytest.raises(ToolError, match="不服务"):
         _require_can_command(Identity("p", "stranger", "member", "L3"), body)
+
+
+# ---- 音量/年龄/队列 ----
+
+def test_check_age_rejects_older_content() -> None:
+    body = Body(name="n", location="l", child_age_months=2)
+    _check_age(body, 2, "曲目")  # 等于月龄：可以
+    with pytest.raises(ToolError, match="月龄"):
+        _check_age(body, 3, "曲目")
+    _check_age(Body(name="n", location="l"), 99, "曲目")  # 未登记月龄：不过滤
+
+
+async def test_play_track_rejects_content_older_than_child(config: HubConfig) -> None:
+    cat = Catalog.model_validate(
+        {"tracks": {"old": {"id": "old", "kind": "story", "title": "大孩子故事", "file": "x.mp3", "age_min_months": 6}}}
+    )
+    executor, _ = make_executor(config, cat)
+    admin = resolve_identity(config, "admin")
+    assert admin is not None
+    out = await executor.call(admin, "body_play_track", {"body_id": "nursery-01", "track_id": "old"})
+    assert out.status == "error" and "月龄" in (out.message or "")
+
+
+async def test_mqtt_bridge_queue_full_raises() -> None:
+    bridge = MqttBodyBridge("h", 1883, max_queue=1)
+    await bridge.publish("n", "stop", {})
+    with pytest.raises(ToolError, match="队列已满"):
+        await bridge.publish("n", "stop", {})
+    await bridge.aclose()

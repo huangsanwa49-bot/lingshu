@@ -77,16 +77,22 @@ class MqttBodyBridge:
         username: str | None = None,
         password: str | None = None,
         on_message: Any = None,
+        max_queue: int = 1000,
     ) -> None:
         self._host, self._port = host, port
         self._username, self._password = username, password
         self._on_message = on_message
-        self._queue: asyncio.Queue[tuple[str, str, dict[str, Any]]] = asyncio.Queue()
+        # 有界队列：MQTT 断连时指令会积压，满了就拒绝入队（工具返回 error），
+        # 而不是无限增长、还向调用方报「播放成功」。
+        self._queue: asyncio.Queue[tuple[str, str, dict[str, Any]]] = asyncio.Queue(maxsize=max_queue)
         self._task: asyncio.Task[None] | None = None
         self._closed = False
 
     async def publish(self, body_id: str, type: str, payload: dict[str, Any]) -> None:
-        await self._queue.put((body_id, type, payload))
+        try:
+            self._queue.put_nowait((body_id, type, payload))
+        except asyncio.QueueFull as e:
+            raise ToolError("身体指令队列已满（MQTT 未连接或积压），本次指令未送达") from e
 
     @classmethod
     def from_url(cls, url: str, *, username: str | None = None, password: str | None = None) -> MqttBodyBridge:
@@ -220,6 +226,12 @@ def _require_can_command(identity: Any, body: Body) -> None:
     raise ToolError(f"身体 {body.name} 不服务成员 {identity.member}")
 
 
+def _check_age(body: Body, age_min_months: int, what: str) -> None:
+    """身体登记了孩子月龄时，拒绝超过该月龄的内容；未登记（None）则不过滤。"""
+    if body.child_age_months is not None and age_min_months > body.child_age_months:
+        raise ToolError(f"{what}适合 {age_min_months} 月龄以上，当前孩子的月龄（{body.child_age_months}）未到")
+
+
 def _ctl(ctx: ToolContext) -> BodyController:
     if ctx.body is None:
         raise ToolError("身体子系统未装配")
@@ -278,6 +290,7 @@ async def _play_track(ctx: ToolContext, a: PlayTrackArgs) -> Any:
     _require_can_command(ctx.identity, body)
     _require_capability(body, "play_audio")
     track = ctl.track(a.track_id)
+    _check_age(body, track.age_min_months, f"曲目 {track.title}")
     payload = {"track_id": track.id, "kind": track.kind, "file": track.file, "volume_pct": _clamp_volume(a.volume_pct)}
     await ctl.publish(a.body_id, "play_track", payload)
     return {"body_id": a.body_id, "type": "play_track", "track_id": track.id, "title": track.title}
@@ -289,7 +302,12 @@ async def _play_program(ctx: ToolContext, a: PlayProgramArgs) -> Any:
     _require_can_command(ctx.identity, body)
     _require_capability(body, "play_audio")
     program = ctl.program(a.program_id)
-    tracks = [{"track_id": ctl.track(i).id, "kind": ctl.track(i).kind, "file": ctl.track(i).file} for i in program.tracks]
+    _check_age(body, program.age_min_months, f"节目 {program.name}")
+    tracks = []
+    for i in program.tracks:
+        tr = ctl.track(i)
+        _check_age(body, tr.age_min_months, f"曲目 {tr.title}")
+        tracks.append({"track_id": tr.id, "kind": tr.kind, "file": tr.file})
     payload = {"program_id": program.id, "tracks": tracks, "volume_pct": _clamp_volume(a.volume_pct)}
     await ctl.publish(a.body_id, "play_program", payload)
     return {"body_id": a.body_id, "type": "play_program", "program_id": program.id, "n_tracks": len(tracks)}
