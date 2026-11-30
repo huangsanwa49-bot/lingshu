@@ -111,6 +111,7 @@ class Body(_Strict):
     local_reflexes: list[dict[str, Any]] = Field(default_factory=list)
     network: str | None = None
     mqtt_user: str | None = None
+    child_age_months: int | None = None  # 身体照顾孩子的月龄；设置后播放时按曲目 age_min_months 过滤
 
 
 class BodyRegistry(_Strict):

@@ -16,3 +16,4 @@ bodies: {}
 #       - on: cry_detected
 #         do: play_lullaby
 #     mqtt_user: body-nursery-01
+#     child_age_months: 5        # 播放时按曲目 age_min_months 过滤（未填则不过滤）
