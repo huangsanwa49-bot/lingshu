@@ -16,8 +16,11 @@ from psycopg_pool import AsyncConnectionPool
 from .accounts import AccountService
 from .approvals import ApprovalStore
 from .audit import AuditLog, AuditRecord
+from .body import BodyBridge, BodyController, NullBodyBridge
 from .chat import ChatBackend, MockChatBackend
+from .child import ChildStore
 from .config import HubConfig
+from .content import Catalog
 from .errors import ToolError
 from .execution import ToolExecutor, ToolOutcome
 from .ha import HomeAssistant
@@ -43,6 +46,8 @@ class Hub:
         accounts: AccountService | None = None,
         chat: ChatBackend | None = None,
         timezone: str = "Asia/Shanghai",
+        body_bridge: BodyBridge | None = None,
+        catalog: Catalog | None = None,
     ):
         self.config = config
         self.pool = pool
@@ -59,6 +64,8 @@ class Hub:
         self.tool_timeout_seconds = tool_timeout_seconds
         self.registry = build_registry(tools) if tools is not None else build_registry()
         self.accounts = accounts or AccountService(pool, config, None)
+        self.body = BodyController(config, catalog or Catalog(), body_bridge or NullBodyBridge())
+        self.child = ChildStore(pool)
         self.executor = ToolExecutor(
             config=config,
             audit=self.audit,
@@ -68,6 +75,8 @@ class Hub:
             registry=self.registry,
             approval_ttl_seconds=lambda: self.approval_ttl_seconds,
             tool_timeout_seconds=lambda: self.tool_timeout_seconds,
+            body=self.body,
+            child=self.child,
         )
 
     # ---- 身份 ----

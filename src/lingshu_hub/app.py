@@ -22,8 +22,10 @@ from .accounts import AccountService
 from .admin_api import authenticate_any
 from .admin_api import router as admin_router
 from .app_api import router as app_router
+from .body import BodyBridge, MqttBodyBridge, NullBodyBridge
 from .chat import ChatBackend, HermesChatBackend
 from .config import load_config
+from .content import load_catalog
 from .core import Hub, Notifier
 from .db import open_pool
 from .ha import FakeHomeAssistant, HomeAssistant, RestHomeAssistant
@@ -118,6 +120,14 @@ def _make_chat(settings: Settings) -> ChatBackend | None:
     return HermesChatBackend(settings.hermes_url, key, settings.chat_timeout_seconds)
 
 
+def _make_body_bridge(settings: Settings) -> BodyBridge:
+    if not settings.mqtt_url:
+        log.warning("未配置 LINGSHU_MQTT_URL，身体指令只记录不下发（NullBodyBridge）")
+        return NullBodyBridge()
+    password = settings.mqtt_password.get_secret_value() if settings.mqtt_password else None
+    return MqttBodyBridge.from_url(settings.mqtt_url, username=settings.mqtt_username, password=password)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -144,6 +154,10 @@ def create_app(
         if not accounts.enabled:
             log.warning("未配置 LINGSHU_SECRET_KEY：成员账号与登录不可用")
         chat_backend = chat or _make_chat(settings)
+        catalog = load_catalog(settings.catalog_file)
+        body_bridge = _make_body_bridge(settings)
+        if isinstance(body_bridge, MqttBodyBridge):
+            await body_bridge.start()
         app.state.hub = Hub(
             config,
             pool,
@@ -154,6 +168,8 @@ def create_app(
             accounts=accounts,
             chat=chat_backend,
             timezone=settings.timezone,
+            body_bridge=body_bridge,
+            catalog=catalog,
         )
         try:
             async with mcp_server.session_manager.run():
@@ -161,6 +177,7 @@ def create_app(
         finally:
             if chat_backend is not None:
                 await chat_backend.aclose()
+            await body_bridge.aclose()
             await ha_client.aclose()
             await pool.close()
 

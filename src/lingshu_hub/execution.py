@@ -60,6 +60,8 @@ class ToolExecutor:
         registry: dict[str, ToolSpec],
         approval_ttl_seconds: Callable[[], int],
         tool_timeout_seconds: Callable[[], float],
+        body: Any = None,
+        child: Any = None,
     ):
         self._config = config
         self._audit = audit
@@ -69,6 +71,8 @@ class ToolExecutor:
         self._registry = registry
         self._approval_ttl_seconds = approval_ttl_seconds
         self._tool_timeout_seconds = tool_timeout_seconds
+        self._body = body
+        self._child = child
         self._by_policy_name = {t.name: t for t in registry.values()}
 
     # ---- 对外 ----
@@ -199,7 +203,15 @@ class ToolExecutor:
             log.exception("写审计失败，拒绝执行 %s", spec.name)
             return ToolOutcome("error", message="审计不可用，暂不执行")
 
-        ctx = ToolContext(identity=identity, request_id=rec.request_id, ha=self._ha)
+        ctx = ToolContext(
+            identity=identity,
+            request_id=rec.request_id,
+            ha=self._ha,
+            body=self._body,
+            config=self._config,
+            notifier=self._notifier(),
+            child=self._child,
+        )
         t0 = time.perf_counter()
         status, data, error = "ok", None, None
         try:

@@ -1,2 +1,18 @@
 # 目前没有固定的语音/车载终端；以后加到这里，并让 serves 指向 laoban / ss。
 bodies: {}
+
+# 婴儿陪伴机器人（nursery-01）到货后，把上面 {} 换成下面这段，再跑 check-config：
+#
+# bodies:
+#   nursery-01:
+#     name: 婴儿房终端
+#     location: 婴儿房
+#     hardware: esp32-s3
+#     capabilities: [voice, play_audio, white_noise]
+#     sensors: [mic]
+#     linked: [camera-nursery]          # Frigate 摄像头（后接）
+#     serves: [laoban, ss]
+#     local_reflexes:
+#       - on: cry_detected
+#         do: play_lullaby
+#     mqtt_user: body-nursery-01

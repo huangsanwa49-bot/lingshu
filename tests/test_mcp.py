@@ -115,7 +115,16 @@ async def test_tools_list_filtered_by_identity(hub_app: dict) -> None:
         return {t["name"] for t in r.json()["result"]["tools"]}
 
     guest = await names("guest")
-    assert guest == {"demo_echo", "ha_light_list", "ha_light_turn_on", "ha_light_turn_off", "ha_sensor_read"}
+    assert guest == {
+        "demo_echo",
+        "ha_light_list",
+        "ha_light_turn_on",
+        "ha_light_turn_off",
+        "ha_sensor_read",
+        "body_list_tracks",
+        "body_list_programs",
+        "body_stop",
+    }
     admin = await names("admin")
     assert "ha_lock_unlock" in admin
     assert "approval_confirm" not in admin

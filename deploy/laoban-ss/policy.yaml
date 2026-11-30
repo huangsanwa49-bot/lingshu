@@ -9,6 +9,11 @@ members:
   ss:
     name: ss
     role: member
+  # 宝宝（监护对象）——启用育儿记录时把下面这行取消注释、填名字：
+  # baby:
+  #   name: 宝宝名字
+  #   role: ward
+  #   guardians: [laoban, ss]
 
 system_roles:
   steward:                  # “管家”（事件循环，方案 3.5）
@@ -20,6 +25,10 @@ tools:
   demo.echo:         { risk: R0 }
   ha.light.*:        { risk: R0 }
   ha.sensor.*:       { risk: R0 }
+  body.*:            { risk: R1 }                           # 身体指令（播放曲目/节目/白噪音）
+  body.list_tracks:  { risk: R0 }
+  body.list_programs: { risk: R0 }
+  body.stop:         { risk: R0 }
   child.read:        { risk: R1, guardians_only: true }
   child.record:      { risk: R1, guardians_only: true }
   family.recall:     { risk: R1 }
@@ -40,3 +49,4 @@ profiles:
   laoban: { member: laoban, trust: L3 }   # Hermes profile 同名
   ss:     { member: ss,     trust: L3 }   # Hermes profile 同名
   steward: { system_role: steward }
+  # nursery: { member: ss, trust: L1 }    # 事件预筛服务；启用育儿记录时取消注释

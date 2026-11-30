@@ -58,11 +58,17 @@ src/lingshu_hub/      Hub（家庭工具网关）
   approvals.py        高风险操作的待确认项
   policy.py           纯函数权限引擎
   accounts.py         登录、TOTP、会话
+  toolspec.py         工具原语：ToolContext / ToolSpec / _Args
+  tools.py            核心工具（demo / HA / 门锁 / notify）
+  body.py             身体工具（body.*）+ MQTT 桥
+  child.py            育儿记录工具（child.record / child.read）
+  content.py          启蒙内容目录（catalog.yaml）
   web.py              HTTP 辅助（Bearer、客户端地址、请求体基类）
   admin_api.py        /v1/admin 接口
   app_api.py          /v1/app 接口
   app.py              FastAPI 应用与 MCP 入口
 src/lingshu_portal/   运维门户（独立容器）：页面、审计查询、服务探测
+src/lingshu_prefilter/ 事件预筛服务：订阅身体事件 → 规则引擎 → 调 Hub 工具
 ```
 
 门户不导入 Hub 包；两边只通过 `lingshu_common` 和 HTTP 接口往来。新增业务逻辑放进对应模块，不要把 `Hub` 再堆大。
@@ -133,7 +139,7 @@ v1.1 是一次不兼容的命名升级，旧配置不能直接复用。顺序建
 ## 未做（后续步骤）
 
 - 第 6 步起：飞书通知、lingshu-guard 插件、Hermes 接入。
-- `child.*`、`family.*`、`memory.*`、`notify` 工具（第 7 步，需要 Hindsight）。权限规则已在配置里，未实现的工具调用会返回“工具不存在”。
-- 语音桥、事件预筛、MQTT。
+- `family.*`、`memory.*` 工具（需要 Hindsight）。`child.record`/`child.read`/`notify`/`body.*` 已实现（育儿记录先落 PostgreSQL 的 `child_records` 表，后续可迁 Hindsight）。
+- 语音桥、MQTT（Mosquitto + TLS）部署。事件预筛的规则引擎与服务骨架已实现（`lingshu_prefilter`），等 Mosquitto 与身体上线后联调。
 - Android App 的「待确认」页面：接口契约见 [`docs/app-api.md`](docs/app-api.md)；App 更新前 R3 操作只能收到通知，无法在手机上放行。
 - 审计同步 Loki 依赖容器日志采集，阶段 1 的 Loki 配置里还要加采集端。
